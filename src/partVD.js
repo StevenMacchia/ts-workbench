@@ -222,8 +222,12 @@ function vdResultsRender(){
   const {sorted, top} = vdRank(), all = sorted.every(x => x.done), bench = vdBenchRange();
   const tie = all ? vdTie() : null;
   const headline = !all ? "Finish scoring to see who wins" : top ? (tie ? `${vdNames(tie.map(x => x.v.name))} tie at ${top.score.toFixed(2)}` : `${top.v.name} comes out ahead`) : "No vendor clears the minimums";
-  const failed = (tie ? [{t:"Break the tie on the criterion you weight most", sub:"Look at which vendor scores higher on it, and ask each one for evidence on that criterion."}] : []).concat(sorted.filter(x => x.flags.length).map(x => ({t:x.v.name, sub:`Fails the minimum on ${x.flags.map(f => f.n.toLowerCase()).join(" and ")}.`})));
-  // One verdict sentence with the grade, the actions as two-line rows, then Details holding the live ranking, the reasons and
+  // The rows are the ranking, in rank order: the vendor, then its score and whether it meets every minimum (a vendor that
+  // fails one ranks after those that don't, whatever its score). Tied leaders say so and how to break it.
+  const inTie = x => !!tie && tie.some(t => t.v === x.v);
+  const ranking = sorted.slice(0, 4).map(x => ({t:x.v.name, meta:!x.done ? `${x.score.toFixed(2)} of 5 so far · still being scored`
+    : `${x.score.toFixed(2)} of 5 · ${x.flags.length ? `fails the minimum on ${x.flags.map(f => f.n.toLowerCase()).join(" and ")}` : inTie(x) ? "ties for first: break it on the criterion you weight most" : "meets every minimum"}`}));
+  // One verdict sentence with the grade, the ranking as two-line rows, then Details holding the live ranking, the reasons and
   // every score. The header row carries the actions: Edit answers, Download, and the More menu.
   const verdict = headline + (all && top && !tie ? `, at ${top.score.toFixed(2)} out of 5` : "") + ".";
   const actions = reportHeaderActions({
@@ -239,7 +243,7 @@ function vdResultsRender(){
     ${vx.shared ? shareBannerHTML('id="vx-unshare"') : ""}
     <div class="card pol-sum tr-sum"><div class="tr-ring vd-ring"><b>${top ? top.score.toFixed(2) : "–"}</b><span>of 5</span></div>
       <div><div class="verdict-row" aria-live="polite"><h2 class="pol-verdict">${esc(verdict)}</h2>${all && top ? gradeBadge(top.score / 5 * 100, "The winning vendor's weighted score out of 5, as a percentage") : ""}</div></div></div>
-    ${verdictActionsHTML(failed.slice(0, 3).map(a => ({t:a.t, meta:a.sub.replace(/\.$/, "")})))}
+    ${verdictActionsHTML(ranking)}
     ${chapterLinkHTML("vendors")}
     <details class="ev-details"${detailsOpenAttr()}><summary>Details <span class="note">The ranking, why, and every criterion scored for every vendor</span></summary>
     <div class="rep-glance"><div class="cvr-sum vd-why">${vdWhy()}</div>
