@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tzHbwBwOYWOvufDQ9T4+gnwaFDr3Iao/97dSiaUMQjA=' 'sha256-Jg/UbnK43nP+BhTcc0mP8BSz5Cyy1SCcM/FXDoB/Poc=' https://static.cloudflareinsights.com https://cdn.jsdelivr.net 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://stevenmacchia.com https://cloudflareinsights.com https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tzHbwBwOYWOvufDQ9T4+gnwaFDr3Iao/97dSiaUMQjA=' 'sha256-07zjj+oR0/LNP+UI9EILcd5usaQ1aQmWJDHQk/9yE6o=' https://static.cloudflareinsights.com https://cdn.jsdelivr.net 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://stevenmacchia.com https://cloudflareinsights.com https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>T&amp;S Workbench: free Trust &amp; Safety tools</title>
 <meta name="description" content="Free, private tools for Trust &amp; Safety and product teams: abuse pre-mortems, incident tabletops, a metrics framework, vendor scoring, program maturity, a coverage radar and AI assistants. Built by Steven Macchia.">
@@ -16,9 +16,10 @@
 <link rel="canonical" href="https://stevenmacchia.com/ts-workbench/">
 <meta property="og:image" content="https://stevenmacchia.com/ts-workbench/og-image.png">
 <meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="627">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://stevenmacchia.com/ts-workbench/og-image.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://stevenmacchia.com/#person","name":"Steven Macchia","url":"https://stevenmacchia.com/"},{"@type":"WebSite","@id":"https://stevenmacchia.com/ts-workbench/#website","name":"T&S Workbench","url":"https://stevenmacchia.com/ts-workbench/","description":"Free, private tools for Trust & Safety and product teams: abuse pre-mortems, incident tabletops, a metrics framework, vendor scoring, program maturity, a coverage radar and AI assistants. Built by Steven Macchia.","publisher":{"@id":"https://stevenmacchia.com/#person"},"creator":{"@id":"https://stevenmacchia.com/#person"}},{"@type":"WebApplication","@id":"https://stevenmacchia.com/ts-workbench/#app","name":"T&S Workbench","url":"https://stevenmacchia.com/ts-workbench/","description":"Free, private tools for Trust & Safety and product teams: abuse pre-mortems, incident tabletops, a metrics framework, vendor scoring, program maturity, a coverage radar and AI assistants. Built by Steven Macchia.","applicationCategory":"BusinessApplication","operatingSystem":"Web","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@id":"https://stevenmacchia.com/#person"},"creator":{"@id":"https://stevenmacchia.com/#person"},"isPartOf":{"@id":"https://stevenmacchia.com/ts-workbench/#website"}}]}</script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "6ed43d34957a49fcb90ec8e43f7db523", "spa": true}'></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11940,7 +11941,7 @@ function mxOnePagerInner(list){
 }
 function mxOnePagerDoc(list){
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>T&amp;S scorecard${mx.period ? " " + esc(mx.period) : ""}</title>
-<style>body{margin:0;background:#f3f4f6}@media print{body{background:#fff}.mxop{padding:0}}${MX_OP_CSS}</style></head><body><div class="mxop">${mxOnePagerInner(list)}</div></body></html>`;
+<style>body{margin:0;background:#f3f4f6}@media print{body{background:#fff}.mxop{padding:0}}${MX_OP_CSS}</style></head><body><noscript><h1>T&amp;S Workbench</h1><p>Free, private Trust &amp; Safety tools for compliance, child safety, moderation and AI red teaming. Turn on JavaScript to use them.</p><ul><li><a href="/ts-workbench/tools">All tools</a></li><li><a href="/ts-workbench/dsa">DSA readiness</a></li><li><a href="/ts-workbench/eval">Classifier eval</a></li><li><a href="/ts-workbench/premortem">Abuse pre-mortem</a></li><li><a href="/ts-workbench/tabletop">Incident tabletop</a></li><li><a href="/ts-workbench/postmortem">Incident post-mortem</a></li><li><a href="/ts-workbench/metrics">Metrics framework</a></li><li><a href="/ts-workbench/vendors">Vendor scorecard</a></li><li><a href="/ts-workbench/maturity">Program maturity</a></li><li><a href="/ts-workbench/coverage">Coverage radar</a></li><li><a href="/ts-workbench/policy">Policy stress-tester</a></li><li><a href="/ts-workbench/coppa">COPPA readiness</a></li><li><a href="/ts-workbench/grooming">Grooming pathway review</a></li><li><a href="/ts-workbench/reporting">Child-safety reporting</a></li><li><a href="/ts-workbench/notice">Enforcement notice writer</a></li><li><a href="/ts-workbench/appeal">Appeal reviewer</a></li><li><a href="/ts-workbench/transparency">Transparency report</a></li><li><a href="/ts-workbench/about">About this project</a></li><li><a href="/ts-workbench/roost">Works with ROOST</a></li><li><a href="/ts-workbench/credits">Built with</a></li><li><a href="/ts-workbench/learn">Learn</a></li><li><a href="/ts-workbench/redteam">Red team studio</a></li><li><a href="/ts-workbench/redteamllm">Red teaming LLMs</a></li><li><a href="/ts-workbench/redteamworld">Red teaming world models</a></li><li><a href="/ts-workbench/glossary">Glossary and practice</a></li><li><a href="/ts-workbench/tsglossary">T&amp;S glossary</a></li></ul></noscript><div class="mxop">${mxOnePagerInner(list)}</div></body></html>`;
 }
 function mxOpenOnePager(list){
   if(!document.getElementById("mxop-css")){ const st = document.createElement("style"); st.id = "mxop-css"; st.textContent = MX_OP_CSS + MX_OP_PRINT; document.head.appendChild(st); }
@@ -12842,6 +12843,39 @@ const ROUTE_DESC = {
   roost:"ROOST makes free, open-source trust and safety tools. The workbench helps you decide what to build; ROOST's tools are what you can build with.",
   credits:"The models, tools, services and public sources the workbench uses or names, who made each one, and on what terms."
 };
+// Search-engine descriptions (120 to 155 characters), used only for <meta name="description">, og:description and the
+// route page stubs. ROUTE_DESC above stays the short line; the home page keeps the site description.
+const ROUTE_META_DESC = {
+  tools:"Free Trust and Safety tools in one place: DSA compliance, child safety, moderation vendor RFPs, transparency reports, red teaming and more.",
+  plan:"Turn your Trust and Safety assessment into one prioritized plan, with owners, next steps and a quarter-by-quarter order of work.",
+  review:"Review your Trust and Safety plan quarter by quarter, see what to do first and what can wait, and keep progress on your own device.",
+  workspace:"Your saved Trust and Safety work in one place: assessments, reports and drafts, stored privately in your browser on your own device.",
+  maturity:"Rate your Trust and Safety program in eight areas, see how mature it is and get a roadmap that targets the biggest gaps first.",
+  premortem:"Run an abuse pre-mortem before launch: profile a product, see how it could be misused and get a ranked list of risks to fix first.",
+  coverage:"A harm coverage radar for Trust and Safety teams: compare product risk with the defenses you have and see where coverage falls short.",
+  tabletop:"Run an incident response tabletop exercise for a Trust and Safety crisis, make each call and review the law and lessons behind it.",
+  postmortem:"Write a blameless incident post-mortem in fifteen minutes: a one-page document, a response grade and three actions with owners and dates.",
+  policy:"Stress-test a content policy: paste a rule to find vague terms, missing exceptions and hard edge cases before moderators and users do.",
+  coppa:"Check your product against the amended COPPA Rule: children's privacy, parental consent and data retention, with drafts to send to Legal.",
+  grooming:"Review how an adult could reach a child through your product's features, stage by stage, and see which safeguards are missing.",
+  reporting:"Check your child-safety reporting: remove, preserve, report and handle the account for CSAM, by market, including NCMEC and the Online Safety Act.",
+  dsa:"A DSA compliance checker: see which Digital Services Act duties apply to your service, article by article, with drafts for your legal team.",
+  vendors:"Score and compare content moderation vendors on evidence, with RFP questions and a scorecard to support a fair vendor selection.",
+  eval:"Build a labeled test set from a moderation rule, measure a classifier's precision and recall and see where an AI moderation model fails.",
+  metrics:"A Trust and Safety metrics framework: the numbers a program runs on, such as prevalence and enforcement rates, and how to measure each one.",
+  redteam:"Red team your own AI feature: run structured tests, grade the results and finish with findings and a one-page summary for your team.",
+  learn:"Guides, drills, worksheets and glossaries for Trust and Safety work, starting with how to red team AI models, with practice for teams.",
+  redteamllm:"How to red team large language models in nine steps, with drills for your team, worksheets, a test plan and sources for AI safety testing.",
+  redteamworld:"How to red team video, image-to-video and interactive world models: uploads, scene steering, style and provenance checks, with drills.",
+  glossary:"A red teaming glossary in plain words, with flashcards and a quiz covering the moves, harm areas and grades used in AI safety testing.",
+  tsglossary:"A Trust and Safety glossary: over one hundred terms, from strike to statement of reasons, defined in plain words with links to tools.",
+  notice:"Draft a clear, fair enforcement notice to a user you actioned, checked against the DSA statement of reasons rules, with an AI assistant.",
+  appeal:"Get a second opinion on a moderation appeal: the rule, the facts and a suggested reply, written with an AI assistant for review teams.",
+  transparency:"Turn enforcement numbers into a clear transparency report section, with what each figure means and what a regulator would say is missing.",
+  about:"About the T&S Workbench: free tools for Trust and Safety teams, who built them, how they fit together and the decisions behind them.",
+  roost:"How the T&S Workbench works with ROOST, the open-source trust and safety tools: decide what to build here, then build with ROOST.",
+  credits:"The AI models, tools, services and public sources the T&S Workbench uses or names, with who made each one and on what terms."
+};
 // Route name -> tab title and meta description, so each tool is findable and bookmarkable by name.
 // The base title and description are read from the page once, so the home page stays as published.
 const seoBase = {};
@@ -12855,7 +12889,7 @@ function seoFor(name){
   const ai = typeof AI_TOOLS !== "undefined" && AI_TOOLS[name] && AI_TOOLS[name].desc;
   return {
     title: home ? seoBase.title : ROUTE_LABEL[name] + " · T&S Workbench",
-    desc: home ? seoBase.desc : (ROUTE_DESC[name] || ai || seoBase.desc)
+    desc: home ? seoBase.desc : (ROUTE_META_DESC[name] || ROUTE_DESC[name] || ai || seoBase.desc)
   };
 }
 function seoUpdate(name){

@@ -34,6 +34,39 @@ const ROUTE_DESC = {
   roost:"ROOST makes free, open-source trust and safety tools. The workbench helps you decide what to build; ROOST's tools are what you can build with.",
   credits:"The models, tools, services and public sources the workbench uses or names, who made each one, and on what terms."
 };
+// Search-engine descriptions (120 to 155 characters), used only for <meta name="description">, og:description and the
+// route page stubs. ROUTE_DESC above stays the short line; the home page keeps the site description.
+const ROUTE_META_DESC = {
+  tools:"Free Trust and Safety tools in one place: DSA compliance, child safety, moderation vendor RFPs, transparency reports, red teaming and more.",
+  plan:"Turn your Trust and Safety assessment into one prioritized plan, with owners, next steps and a quarter-by-quarter order of work.",
+  review:"Review your Trust and Safety plan quarter by quarter, see what to do first and what can wait, and keep progress on your own device.",
+  workspace:"Your saved Trust and Safety work in one place: assessments, reports and drafts, stored privately in your browser on your own device.",
+  maturity:"Rate your Trust and Safety program in eight areas, see how mature it is and get a roadmap that targets the biggest gaps first.",
+  premortem:"Run an abuse pre-mortem before launch: profile a product, see how it could be misused and get a ranked list of risks to fix first.",
+  coverage:"A harm coverage radar for Trust and Safety teams: compare product risk with the defenses you have and see where coverage falls short.",
+  tabletop:"Run an incident response tabletop exercise for a Trust and Safety crisis, make each call and review the law and lessons behind it.",
+  postmortem:"Write a blameless incident post-mortem in fifteen minutes: a one-page document, a response grade and three actions with owners and dates.",
+  policy:"Stress-test a content policy: paste a rule to find vague terms, missing exceptions and hard edge cases before moderators and users do.",
+  coppa:"Check your product against the amended COPPA Rule: children's privacy, parental consent and data retention, with drafts to send to Legal.",
+  grooming:"Review how an adult could reach a child through your product's features, stage by stage, and see which safeguards are missing.",
+  reporting:"Check your child-safety reporting: remove, preserve, report and handle the account for CSAM, by market, including NCMEC and the Online Safety Act.",
+  dsa:"A DSA compliance checker: see which Digital Services Act duties apply to your service, article by article, with drafts for your legal team.",
+  vendors:"Score and compare content moderation vendors on evidence, with RFP questions and a scorecard to support a fair vendor selection.",
+  eval:"Build a labeled test set from a moderation rule, measure a classifier's precision and recall and see where an AI moderation model fails.",
+  metrics:"A Trust and Safety metrics framework: the numbers a program runs on, such as prevalence and enforcement rates, and how to measure each one.",
+  redteam:"Red team your own AI feature: run structured tests, grade the results and finish with findings and a one-page summary for your team.",
+  learn:"Guides, drills, worksheets and glossaries for Trust and Safety work, starting with how to red team AI models, with practice for teams.",
+  redteamllm:"How to red team large language models in nine steps, with drills for your team, worksheets, a test plan and sources for AI safety testing.",
+  redteamworld:"How to red team video, image-to-video and interactive world models: uploads, scene steering, style and provenance checks, with drills.",
+  glossary:"A red teaming glossary in plain words, with flashcards and a quiz covering the moves, harm areas and grades used in AI safety testing.",
+  tsglossary:"A Trust and Safety glossary: over one hundred terms, from strike to statement of reasons, defined in plain words with links to tools.",
+  notice:"Draft a clear, fair enforcement notice to a user you actioned, checked against the DSA statement of reasons rules, with an AI assistant.",
+  appeal:"Get a second opinion on a moderation appeal: the rule, the facts and a suggested reply, written with an AI assistant for review teams.",
+  transparency:"Turn enforcement numbers into a clear transparency report section, with what each figure means and what a regulator would say is missing.",
+  about:"About the T&S Workbench: free tools for Trust and Safety teams, who built them, how they fit together and the decisions behind them.",
+  roost:"How the T&S Workbench works with ROOST, the open-source trust and safety tools: decide what to build here, then build with ROOST.",
+  credits:"The AI models, tools, services and public sources the T&S Workbench uses or names, with who made each one and on what terms."
+};
 // Route name -> tab title and meta description, so each tool is findable and bookmarkable by name.
 // The base title and description are read from the page once, so the home page stays as published.
 const seoBase = {};
@@ -47,7 +80,7 @@ function seoFor(name){
   const ai = typeof AI_TOOLS !== "undefined" && AI_TOOLS[name] && AI_TOOLS[name].desc;
   return {
     title: home ? seoBase.title : ROUTE_LABEL[name] + " · T&S Workbench",
-    desc: home ? seoBase.desc : (ROUTE_DESC[name] || ai || seoBase.desc)
+    desc: home ? seoBase.desc : (ROUTE_META_DESC[name] || ROUTE_DESC[name] || ai || seoBase.desc)
   };
 }
 function seoUpdate(name){

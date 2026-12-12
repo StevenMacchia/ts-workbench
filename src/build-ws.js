@@ -293,6 +293,23 @@ const cspMeta = hashes => '<meta http-equiv="Content-Security-Policy" content="'
   const img = site ? site + "/og-image.png" : "og-image.png";
   // Cookie-free visit counts on the public website only (the Claude version never loads it)
   const cfa = fs.existsSync(path.join(D, "analytics-token.txt")) ? fs.readFileSync(path.join(D, "analytics-token.txt"), "utf8").trim() : "";
+  // Structured data and the no-JavaScript fallback (home page and route stubs). A JSON-LD block is data and never runs, so it stays out of the CSP hashes.
+  // Build date for <lastmod> lives in src/build-date.txt (YYYY-MM-DD; bump it when a release changes content) so a rebuild on another day gives identical files and the CI built-output check holds.
+  const buildDate = fs.readFileSync(path.join(D, "build-date.txt"), "utf8").trim();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(buildDate)) throw new Error("src/build-date.txt must hold a YYYY-MM-DD date");
+  const labels = new Function("return " + /const ROUTE_LABEL = (\{[^;]*\});/.exec(fs.readFileSync(path.join(D, "partNav.js"), "utf8"))[1])();
+  const skip = ["overview", "workspace", "plan", "review"];
+  const escH = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  const siteBase = site ? new URL(site).pathname.replace(/\/?$/, "/") : "/";
+  const personId = "https://stevenmacchia.com/#person", siteId = site + "/#website", siteDescText = desc.replace(/&amp;/g, "&");
+  const person = {"@type": "Person", "@id": personId, name: "Steven Macchia", url: "https://stevenmacchia.com/"};
+  const ld = o => '<script type="application/ld+json">' + JSON.stringify(o).replace(/</g, "\\u003c") + "</script>";
+  const toolLinks = cur => "<ul>" + Object.keys(labels).filter(r => !skip.includes(r) && r !== cur).map(r => '<li><a href="' + siteBase + r + '">' + escH(labels[r]) + "</a></li>").join("") + "</ul>";
+  const free = {isAccessibleForFree: true, offers: {"@type": "Offer", price: "0", priceCurrency: "USD"}};
+  const homeLd = site ? ld({"@context": "https://schema.org", "@graph": [person,
+    {"@type": "WebSite", "@id": siteId, name: "T&S Workbench", url: site + "/", description: siteDescText, publisher: {"@id": personId}, creator: {"@id": personId}},
+    Object.assign({"@type": "WebApplication", "@id": site + "/#app", name: "T&S Workbench", url: site + "/", description: siteDescText, applicationCategory: "BusinessApplication", operatingSystem: "Web"}, free, {author: {"@id": personId}, creator: {"@id": personId}, isPartOf: {"@id": siteId}})]}) : "";
+  const homeNoscript = site ? "<noscript><h1>T&amp;S Workbench</h1><p>Free, private Trust &amp; Safety tools for compliance, child safety, moderation and AI red teaming. Turn on JavaScript to use them.</p>" + toolLinks("") + "</noscript>" : "";
   const headTags = [
     '<!doctype html>', '<html lang="en">', '<head>', '<meta charset="utf-8">', '__CSP__',
     '<meta name="viewport" content="width=device-width,initial-scale=1">',
@@ -307,15 +324,16 @@ const cspMeta = hashes => '<meta http-equiv="Content-Security-Policy" content="'
     site ? '<meta property="og:url" content="' + site + '/">' : '',
     site ? '<link rel="canonical" href="' + site + '/">' : '',
     '<meta property="og:image" content="' + img + '">',
-    '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="627">',
+    '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
     '<meta name="twitter:card" content="summary_large_image">',
     '<meta name="twitter:image" content="' + img + '">',
+    homeLd,
     cfa ? "<script defer src=\"https://static.cloudflareinsights.com/beacon.min.js\" data-cf-beacon='{\"token\": \"" + cfa + "\", \"spa\": true}'></script>" : ''
   ].filter(Boolean).join("\n");
   // Path routing (/ts-workbench/<tool>) is switched on only here, on the public page: APP_BASE gets the site's path.
   // The copy hosted inside Claude keeps the placeholder and stays hash-routed.
   const appBase = site ? new URL(site).pathname.replace(/\/?$/, "/") : "";
-  const body = v9.replace(/^<title>[^<]*<\/title>\s*/, "").replace('const APP_BASE = "__APP_BASE__";', () => 'const APP_BASE = "' + appBase + '";');
+  const body = v9.replace(/^<title>[^<]*<\/title>\s*/, "").replace("<body>", () => "<body>" + homeNoscript).replace('const APP_BASE = "__APP_BASE__";', () => 'const APP_BASE = "' + appBase + '";');
   const appHashes = cspHashes(body);
   const out = headTags.replace("__CSP__", () => cspMeta(appHashes)) + "\n" + body + "\n</html>\n";
   const dir = path.join(D, "..", "docs");
@@ -332,11 +350,10 @@ const cspMeta = hashes => '<meta http-equiv="Content-Security-Policy" content="'
   // Each tool has its own path (see APP_BASE in partD.js); GitHub Pages answers those with 404.html, whose first
   // script forwards a known tool path to the app (template in _build/gen-readmes.js).
   if(site){
-    const labels = new Function("return " + /const ROUTE_LABEL = (\{[^;]*\});/.exec(fs.readFileSync(path.join(D, "partNav.js"), "utf8"))[1])();
-    const skip = ["overview", "workspace", "plan", "review"];
     const urls = [site + "/"].concat(Object.keys(labels).filter(k => !skip.includes(k)).map(k => site + "/" + k));
     const x = u => u.replace(/&/g, "&amp;");
-    fs.writeFileSync(path.join(dir, "sitemap.xml"), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.map(u => "  <url><loc>" + x(u) + "</loc></url>").join("\n") + "\n</urlset>\n");
+    const lastmod = buildDate;
+    fs.writeFileSync(path.join(dir, "sitemap.xml"), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.map(u => "  <url><loc>" + x(u) + "</loc><lastmod>" + lastmod + "</lastmod></url>").join("\n") + "\n</urlset>\n");
     fs.writeFileSync(path.join(dir, "robots.txt"), "User-agent: *\nAllow: /\n\nSitemap: " + site + "/sitemap.xml\n");
     console.log("sitemap.xml written with " + urls.length + " URLs, robots.txt");
     // One real page per tool: docs/<route>.html. GitHub Pages serves /ts-workbench/<route> from it with a 200, so
@@ -347,6 +364,7 @@ const cspMeta = hashes => '<meta http-equiv="Content-Security-Policy" content="'
     // Without JavaScript the stub shows the heading, the description and a link into the app.
     const navSrc = fs.readFileSync(path.join(D, "partNav.js"), "utf8"), aiSrc = fs.readFileSync(path.join(D, "partAI.js"), "utf8");
     const rdesc = new Function("return " + /const ROUTE_DESC = (\{[\s\S]*?\n\});/.exec(navSrc)[1])();
+    const mdesc = new Function("return " + /const ROUTE_META_DESC = (\{[\s\S]*?\n\});/.exec(navSrc)[1])();
     const aiDesc = k => { const set = [...aiSrc.matchAll(new RegExp("AI_TOOLS\\." + k + "\\.desc = \"([^\"]*)\"", "g"))].pop(); if(set) return set[1];
       const i = aiSrc.indexOf("AI_TOOLS." + k + " = {"), m = /desc:"([^"]*)"/.exec(aiSrc.slice(i)); return m ? m[1] : ""; };
     const siteDesc = desc.replace(/&amp;/g, "&");
@@ -355,7 +373,7 @@ const cspMeta = hashes => '<meta http-equiv="Content-Security-Policy" content="'
     const stale = new Set(fs.readdirSync(dir).filter(n => n.endsWith(".html") && !["index.html", "404.html"].includes(n)));
     let routeBytes = 0, routeFiles = 0;
     Object.keys(labels).filter(k => !skip.includes(k)).forEach(k => {
-      const t = labels[k] + " · T&S Workbench", d = rdesc[k] || aiDesc(k) || siteDesc, u = site + "/" + k, ti = esc(t), de = esc(d);
+      const t = labels[k] + " · T&S Workbench", d = mdesc[k] || rdesc[k] || aiDesc(k) || siteDesc, u = site + "/" + k, ti = esc(t), de = esc(d);
       const page = [
         '<!doctype html>', '<html lang="en">', '<head>', '<meta charset="utf-8">', '__CSP__',
         '<meta name="viewport" content="width=device-width,initial-scale=1">',
@@ -367,14 +385,17 @@ const cspMeta = hashes => '<meta http-equiv="Content-Security-Policy" content="'
         '<meta property="og:type" content="website">', '<meta property="og:site_name" content="T&amp;S Workbench">',
         '<meta property="og:title" content="' + ti + '">', '<meta property="og:description" content="' + de + '">',
         '<meta property="og:url" content="' + u + '">', '<meta property="og:image" content="' + img + '">',
-        '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="627">',
+        '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
         '<meta name="twitter:card" content="summary_large_image">', '<meta name="twitter:image" content="' + img + '">',
         fontTags,
         '<script>try{var m=JSON.parse(localStorage.getItem("tswb:theme")||"null");document.documentElement.setAttribute("data-mode",m==="dark"?"dark":"light");}catch(e){}</script>',
+        ld({"@context": "https://schema.org", "@graph": [person, {"@type": "WebSite", "@id": siteId, name: "T&S Workbench", url: site + "/"},
+          Object.assign({"@type": "WebApplication", name: labels[k], description: d, url: u, applicationCategory: "BusinessApplication", operatingSystem: "Web"}, free, {author: {"@id": personId}, creator: {"@id": personId}, isPartOf: {"@id": siteId}}),
+          {"@type": "BreadcrumbList", itemListElement: [["Home", "https://stevenmacchia.com/"], ["T&S Workbench", site + "/"], [labels[k], u]].map((c, i) => ({"@type": "ListItem", position: i + 1, name: c[0], item: c[1]}))}]}),
         '<style>html{background:#F7F8FC;color:#15172B;font-family:Inter,system-ui,sans-serif}html[data-mode=dark]{background:#0E1020;color:#E8E9F5}body{margin:0;padding:32px 20px;max-width:640px}a{color:#6D5DF6}</style>',
         '<script>(function(){var r=' + JSON.stringify(k) + ';fetch("index.html",{credentials:"same-origin"}).then(function(x){if(!x.ok)throw 0;return x.text()}).then(function(h){document.open();document.write(h);document.close()}).catch(function(){location.replace("./#"+r+location.search)})})()</script>',
         '</head>', '<body>',
-        '<noscript><h1>' + esc(labels[k]) + '</h1><p>' + de + '</p><p><a href="./#' + k + '">Open ' + esc(labels[k]) + ' in the T&amp;S Workbench</a></p></noscript>',
+        '<noscript><h1>' + esc(labels[k]) + '</h1><p>' + de + '</p><p><a href="./#' + k + '">Open ' + esc(labels[k]) + ' in the T&amp;S Workbench</a></p><h2>More tools</h2>' + toolLinks(k) + '</noscript>',
         '</body>', '</html>', ''
       ].join("\n");
       // the stub's own two scripts plus the app's, so the same policy holds before and after the stub writes the app in
