@@ -169,7 +169,7 @@ function trSpec(){
     html:() => `<div class="tr-setup gd-tr"><div class="tr-fields">${s.f.map(trField).join("")}</div>${s.k === "own" ? trCatsHTML() : ""}</div>`, has:() => s.f.some(trHas)})));
   const p = trProgress();
   return {k:"transparency", tool:{name:"Transparency report", icon:"chart", color:"var(--t-ai)"},
-    intro:{title:"The transparency report the DSA asks for", powered:typeof SAMPLER !== "undefined" && !!SAMPLER && !(typeof polRun !== "undefined" && polRun.aiOff) ? ["claude"] : [], lead:"Only the sections the law asks for at your tier, one at a time. Then a readable report and what's missing.",
+    intro:{title:"The transparency report the DSA asks for", powered:typeof SAMPLER !== "undefined" && !!SAMPLER && !(typeof polRun !== "undefined" && polRun.aiOff) ? ["claude"] : [], lead:"Only the sections the law asks of your tier, one at a time. Then a readable report and what's missing.",
       facts:[["About 15 minutes", "Numbers you can look up as you go. Come back any time."], ["Only your sections", "Hosting services, platforms and very large platforms have different duties."], ["Checked against the DSA", `Articles 15, 24 and 42 and the EU templates, reviewed ${TR_REVIEWED}.`]], start:p.got ? "Continue" : "Start"},
     alt:[{n:"Fill everything in on one page", run:() => { trView = "page"; renderTransparency(); window.scrollTo(0, 0); focusQuiet(document.querySelector("#view h1")); }}, {n:"See an example", run:() => trAct("example")}],
     steps, finish:"Build the report",
@@ -189,7 +189,8 @@ function renderTransparency(){
         reset:{attrs:'data-tr="reset"', label:START_OVER_LABEL},
         save:{attrs:'data-tr="save"', label:wsSaveLabel("transparency", tr), icon:"save"},
         download:DL ? {attrs:'data-tr="download"', label:DOWNLOAD_LABEL, icon:"download"} : null,
-        extra:[{attrs:'data-tr="copy"', label:"Copy as text", icon:"copy"}, {attrs:'data-tr="sharelink"', label:COPY_LINK_LABEL}]
+        share:{attrs:'data-tr="sharelink"', label:COPY_LINK_LABEL},
+        extra:[{attrs:'data-tr="copy"', label:"Copy as text", icon:"copy"}]
       }))
     : head("Transparency report", "The report the EU Digital Services Act asks for: the right sections for your service, what's missing, a readable report.", "Run the program", `${typeof poweredBy === "function" ? poweredBy(ai ? ["claude"] : []) : ""}<button type="button" class="btn sm" data-tr="example">See an example</button>`))
     + (report ? trReportHTML(ai) : trSetupHTML());
@@ -263,8 +264,8 @@ function trReportHTML(ai){
     </div>
     ${actions.length ? `<ol class="pk-list gd-vacts">${actions.map(a => `<li><b>${esc(a.t)}</b> ${esc(a.sub)}</li>`).join("")}</ol>` : ""}
     ${chapterLinkHTML("transparency")}
+    <details class="ev-details"${detailsOpenAttr()}><summary>Details <span class="note">Counts by category, the report, what the DSA asks for, Claude's summary</span></summary>
     ${trCatTableHTML() ? `<div class="card tr-cat-top"><span class="eyebrow">By category</span><h3 class="pol-lbl" style="margin:2px 0 10px">Notices and own-initiative measures</h3>${trCatTableHTML()}<p class="note">The DSA's own breakdown, straight from your numbers. The full report, in article order, is in the tabs below.</p></div>` : ""}
-    <details class="ev-details"${detailsOpenAttr()}><summary>Details <span class="note">The report, what the DSA asks for, and Claude's summary</span></summary>
     <div class="card pol-tabs"><div class="card-h"><div class="segs" role="group" aria-label="Report sections">
       ${[["report", "The report"], ["checklist", "What the DSA asks for"], ["summary", "Summary by Claude"]].map(([k, n]) => `<button type="button" data-trtab="${k}" aria-pressed="${tab === k}">${n}${k === "checklist" ? ` <span class="mono" style="opacity:.6">${secs.length - p.missing.length}/${secs.length}</span>` : ""}</button>`).join("")}</div></div>
       <div class="card-b">${tab === "checklist" ? trChecklistHTML() : tab === "summary" ? trSummaryHTML(ai) : trPreviewHTML()}</div></div>

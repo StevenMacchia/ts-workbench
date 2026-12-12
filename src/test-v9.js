@@ -34,14 +34,18 @@ if(!/About the content in this tool, not about your program/.test(view.innerHTML
 out.push("about page: " + (view.innerHTML.match(/class="ab-sec/g)||[]).length + " sections, stats " + (view.innerHTML.match(/<b class="mono">\\d+/g)||[]).map(s=>s.replace(/\\D/g,"")).join("/") + ", captioned as the tool's content");
 pm = fromPreset("dating"); const rep = renderReport(assess(pm)); if(!rep.includes("rep-title") || !rep.includes("rep-detail") || bad(rep)) throw new Error("report header patch missing");
 out.push("report header: document title and detail section present");
-// pre-mortem report: the four stat tiles fold into Start Here's own sentence and move into a disclosure
+// pre-mortem report: it opens on the title, the verdict and three actions; the counts, the answers and the tiles sit in Details
 if(!rep.includes("pm-kpis-d")) throw new Error("the kpis dashboard is no longer behind a disclosure");
-if(!rep.includes("launch blockers are done")) throw new Error("Start Here's summary doesn't say what the numbers count");
-if(rep.indexOf('class="starthere"') > rep.indexOf('pm-kpis-d')) throw new Error("Start Here should come before the numbers disclosure");
-out.push("pre-mortem report: the kpi dashboard is now a line in Start Here, with the tiles behind a 'See the numbers' disclosure");
-// pre-mortem start screen: the example grid leads when there's nothing saved yet
-pm = blankPM(); store.set("ws:items", {}); const start = startScreen(); if(bad(start)) throw new Error("start screen has bad values");
-if(start.indexOf("Or explore an example") > start.indexOf("No saved pre-mortems yet")) throw new Error("with nothing saved, the example grid should lead, not the empty library placeholder");
-out.push("pre-mortem start: with nothing saved, the example grid leads the saved-work library");
+if(!rep.includes("launch blockers are done")) throw new Error("the Details summary doesn't say what the numbers count");
+const dIdx = rep.indexOf('class="ev-details pm-details"');
+if(!(rep.indexOf("rep-title") < rep.indexOf('class="card starthere"') && rep.indexOf('class="card starthere"') < dIdx)) throw new Error("the report should open on the title, then the verdict card, then Details");
+["launch blockers are done", "achips", "Click any answer to change it", 'id="pm-tabs"', "pm-kpis-d", "Read the chapter"].forEach(x => { if(rep.indexOf(x) < dIdx) throw new Error(x + " should sit inside Details, below the verdict"); });
+if(rep.includes(" (draft)") || rep.includes(" (example)</h2>")) throw new Error("the title carries a (draft) or (example) tag");
+out.push("pre-mortem report: title, verdict and three actions on top; the counts, your answers, the plan tabs, the numbers and the chapter link inside Details");
+// pre-mortem start screen: with something in progress it offers to pick it up, above the saved-work library
+pm = Object.assign(fromPreset("marketplace"), {example:false, stage:"start"}); store.set("ws:items", {}); const start = startScreen(); if(bad(start)) throw new Error("start screen has bad values");
+if(!/Pick up where you left off/.test(start) || start.indexOf("Pick up where you left off") > start.indexOf("No saved pre-mortems yet")) throw new Error("the work in progress should lead the saved-work library");
+if(/Or explore an example|class="card hero/.test(start)) throw new Error("the old hero and example grid are gone from the start screen");
+out.push("pre-mortem start: the work in progress leads the saved-work library; no second hero or example grid");
 return out.join("\\n");`;
 console.log(new Function(src)());

@@ -10,7 +10,9 @@ const body = function(){
   // a blank check opens guided: an intro, then one question per screen, only the ones that apply
   cp = CP_BLANK(); cpView = null; renderCoppa(); let h = view.innerHTML; if(bad(h)) throw new Error("blank intro bad: " + where(h));
   eq(/Does COPPA apply, and are you ready/.test(h) && /data-gd="start"/.test(h) && /Answer everything on one page/.test(h), true, "guided intro with the one-page form as an option");
-  gdGo(gdCur, "start"); eq(/What's the service or product called?/.test(view.innerHTML), true, "first question: the name (optional)"); gdGo(gdCur, "next");
+  gdGo(gdCur, "start"); eq(/What's the service or product called?/.test(view.innerHTML), true, "first question: the name (optional)");
+  eq(/data-gd="next" disabled/.test(view.innerHTML) && /data-gd="skip"/.test(view.innerHTML), true, "an empty optional question: Next waits, a quiet Skip sits beside it");
+  gdGo(gdCur, "next"); eq(/What's the service or product called?/.test(view.innerHTML), true, "Next does not pass an empty question"); gdGo(gdCur, "skip");
   eq(/Who is the service for?/.test(view.innerHTML) && (view.innerHTML.match(/data-gdpick=/g) || []).length, 4, "who it's for, four answers");
   gdPick(gdCur, "mixed"); gdGo(gdCur, "next"); eq(cp.aud, "mixed", "answer saved"); eq(/Which of these are true of the service?/.test(view.innerHTML), true, "a mixed audience gets the child-audience signs");
   gdPick(gdCur, "__none"); eq(/How could you learn that a user is under 13?/.test(view.innerHTML), true, "none of these moves on");
@@ -68,7 +70,7 @@ const body = function(){
   out.push("pre-fill from a pre-mortem: audience, name and " + Object.keys(pre.pi).length + " kinds of data");
   // nothing to grade: no percentage, no ring, no grade, two actions, the reasoning still in Details
   const noGrade = h => /\d+% ready/.test(h) === false && /class="grade /.test(h) === false && /tr-ring/.test(h) === false;
-  const twoActs = h => ((h.match(/<ol class="pk-list gd-vacts">([\s\S]*?)<\/ol>/) || ["", ""])[1].match(/<li>/g) || []).length;
+  const twoActs = h => ((h.match(/<ol class="firstlist vacts">([\s\S]*?)<\/ol>/) || ["", ""])[1].match(/<li>/g) || []).length;
   cp = Object.assign(CP_BLANK(), {aud:"adult", view:"report"}); cpView = null; renderCoppa(); h = view.innerHTML; if(bad(h)) throw new Error("none bad: " + where(h));
   eq(/COPPA doesn't apply to you on these answers\./.test(h), true, "an adults-only service: the verdict says COPPA doesn't apply"); eq(noGrade(h), true, "no percentage, ring or grade"); eq(twoActs(h), 2, "two actions");
   eq(/Know what would change that/.test(h) && /Keep a dated record/.test(h), true, "what would change it, and keep a record");

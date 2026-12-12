@@ -73,7 +73,27 @@ const body = function(){
     plan:renderPlan, review:renderReview, workspace:renderWorkspace
   };
   eq(Object.keys(RENDER).length, 19, "a render check for every one of the 19 routes");
-  routes.forEach(route => {
+  // Guided tools open on their own one start screen: no card in front of it (two starts used to disagree on the time)
+  eq(INTRO_OWN_START.every(r => routes.includes(r)), true, "every route that skips the card has an intro spec (the walkthrough under How this works)");
+  INTRO_OWN_START.forEach(route => {
+    store.set("intro:" + route, false);
+    RENDER[route]();
+    const h = view.innerHTML;
+    if(bad(h)) throw new Error(route + ": start screen has bad values: " + where(h));
+    eq(/data-introbtn=/.test(h), false, route + ": a guided tool shows no purpose card in front of its own start");
+    eq(/class="gd-w gd-intro gd-one"/.test(h), true, route + ": it opens on the one guided start screen");
+    eq(introSeen(route), true, route + ": and counts as seen, so the walkthrough offers the page tour");
+    store.set("intro:" + route, false);
+  });
+  out.push(INTRO_OWN_START.length + " guided routes open on one start screen, no purpose card in front");
+  // the copy rule on that screen: the line under the title is 20 words or fewer, and the time is said once beside Start
+  const SPECS = {coppa:cpSpec, dsa:dsSpec, grooming:gpSpec, reporting:crSpec, postmortem:pxSpec, policy:polSpec, vendors:vdSpec, transparency:trSpec, notice:() => aiSpec("notice"), appeal:() => aiSpec("appeal")};
+  const leads = Object.keys(SPECS).map(r => { const sp = SPECS[r](); return [r, wc(sp.intro.lead), gdTime(sp)]; });
+  leads.forEach(([r, n, t]) => { if(n > 20) throw new Error(r + ": the start screen's line is " + n + " words, over 20");
+    if(!["notice", "appeal"].includes(r) && !/^About \d+ minutes$/.test(t)) throw new Error(r + ": the start screen should say how long, once, as 'About N minutes' (got '" + t + "')"); });
+  const pmLead = pmIntroHTML().match(/<p class="gd-lead">([\s\S]*?)<\/p>/)[1]; eq(wc(pmLead) <= 20, true, "premortem: the line is 20 words or fewer");
+  out.push("start screens: every line under the title is 20 words or fewer (" + leads.map(([r, n]) => r + " " + n).join(", ") + ")");
+  routes.filter(r => !INTRO_OWN_START.includes(r)).forEach(route => {
     store.set("intro:" + route, false);
     RENDER[route]();
     let h = view.innerHTML;
@@ -87,12 +107,14 @@ const body = function(){
     eq(/data-introbtn="start"/.test(h), false, route + ": card is gone once introMark has run");
     store.set("intro:" + route, false);
   });
-  out.push("all 19 routes: the card shows on first visit, and the tool's own first screen shows once introMark has run");
+  out.push("the other " + (routes.length - INTRO_OWN_START.length) + " routes: the card shows on first visit, and the tool's own first screen shows once introMark has run");
 
   // the pre-mortem on a fresh profile opens on the guided intro, not on the built-in example
   store.set("ws:items", {}); pm = Object.assign(fromPreset("teen_social"), {stage:"start"});
   const fresh = startScreen();
-  eq(/class="gd-w gd-intro"/.test(fresh) && /How your product could be misused/.test(fresh) && /data-act="new"/.test(fresh) && /data-preset="teen_social"/.test(fresh) && /class="gd-facts"/.test(fresh), true, "pre-mortem: fresh profile opens on the house intro with Start and the example");
+  eq(/class="gd-w gd-intro gd-one"/.test(fresh) && /How your product could be misused/.test(fresh) && /data-act="new"/.test(fresh) && /data-preset="teen_social"/.test(fresh) && fresh.includes(`<span class="gd-time">${PM_TIME}</span>`), true, "pre-mortem: fresh profile opens on the house start screen with Start, the time and the example");
+  eq(/class="gd-facts"|gd-preview/.test(fresh), false, "pre-mortem: no facts row or faded preview under it");
+  eq(INTRO_SPECS.premortem.mins.toLowerCase().startsWith(PM_TIME.toLowerCase()), true, "pre-mortem: the walkthrough card and the start screen give the same time");
   eq(/class="card excard"|Saved pre-mortems <|Saved pre-mortems<\/h2>/.test(fresh), false, "pre-mortem: no example cards or saved list on the intro");
   eq(/data-gd=/.test(fresh), false, "pre-mortem: the intro's buttons are wired to this tool, not the engine");
   out.push("pre-mortem: a fresh profile opens on the guided intro");

@@ -21,7 +21,8 @@ const body = async function(){
   eq(/Write the post-mortem people will actually read/.test(h) && /data-gd="start"/.test(h), true, "the intro and its Start button");
   eq(/Nine screens on what happened/.test(h) && /About 15 minutes/.test(h), true, "the intro says how long and how many screens");
   eq([...new Set(h.match(/data-gd="alt\d+"/g) || [])].length, 1, "one alternative way in"); eq(/See example/.test(h), true, "it is the example");
-  eq(/gd-preview-frame/.test(h) && /grade-C/.test(h) && /<b>60<\/b>/.test(h), true, "the inert preview shows the example's grade");
+  eq(/gd-preview-frame|gd-facts/.test(h), false, "one short start screen: no faded preview or facts row under it");
+  eq(/<span class="gd-time">About 15 minutes<\/span>/.test(h), true, "the time sits beside Start, said once");
   eq(gdLive(pxSpec()).length, 9, "nine screens (was sixteen)");
   eq(gdLive(pxSpec()).map(s => s.id).join(), PX_ORDER.join(), "in the order the minutes are counted");
   eq(pxLeftText("basics"), "About 15 minutes left", "all of it left at the start"); eq(pxLeftText("actions"), "About 2 minutes left", "two minutes left on the last screen");
@@ -59,8 +60,8 @@ const body = async function(){
   eq(dopts.every(o => /^(us|eu|uk):/.test(o.k)), true, "only the profile's regions (us, eu, uk by default)"); eq(new Set(dopts.map(o => o.n)).size, dopts.length, "no duplicate laws");
   eq(gdAnswered(cur()), false, "needs a severity"); pxField({dataset:{pxsev:"1"}, value:"2"}); eq(gdAnswered(cur()), true, "answered with duties left empty (optional)");
   pxField({dataset:{pxduty:"1"}, value:dopts[0].k, checked:true}); eq(px.dutiesSet && px.duties.length === 1, true, "a law can be added"); pxField({dataset:{pxduty:"1"}, value:dopts[0].k, checked:false}); eq(px.duties.length, 0, "and taken off"); next();
-  eq(/What did you promise, and to whom\?/.test(view.innerHTML) && /Optional/.test(view.innerHTML) && /Skip/.test(view.innerHTML) && /Nothing promised\? Skip this screen/.test(view.innerHTML), true, "screen 8: promises say 'Skip' plainly");
-  px.promises.push({to:"affected", w:"A direct update", by:""}); eq(/data-pxpr-w="0"/.test(pxPromisesHTML()) && /data-px="pradd"/.test(pxPromisesHTML()), true, "a promise row"); eq(pxSpec().steps[7].next, "Continue", "the button says Continue once there is one"); next();
+  eq(/What did you promise, and to whom\?/.test(view.innerHTML) && /data-gd="skip"/.test(view.innerHTML) && /data-gd="next" disabled/.test(view.innerHTML) && /Nothing promised\? Skip this screen/.test(view.innerHTML), true, "screen 8: promises say 'Skip' plainly, as a quiet link beside a waiting Next");
+  px.promises.push({to:"affected", w:"A direct update", by:""}); eq(/data-pxpr-w="0"/.test(pxPromisesHTML()) && /data-px="pradd"/.test(pxPromisesHTML()), true, "a promise row"); eq(gdCanNext(pxSpec().steps[7]), true, "Next opens once there is one"); next();
   eq(/Three changes, each with an owner and a date/.test(view.innerHTML) && px.actsSeeded, true, "screen 9: the actions step seeds on first render");
   eq(px.acts.length === 3 && px.acts.every(a => a.w && a.owner && a.by), true, "three rows, each with text, owner and date"); eq(px.acts.filter(a => a.by === pxPlusDays(14)).length >= 2, true, "due dates default to two weeks from today");
   eq(px.acts[0].src, "detection.no_alert", "the first is the detection fix, owned by Engineering"); eq(px.acts[0].owner, "eng", "owner from the layer");
@@ -153,7 +154,8 @@ const body = async function(){
   SHARE_APPLY.postmortem("Post-mortem: Only a summary"); eq(px.name, "Only a summary", "an oversized link falls back to the summary"); eq(px.view !== "report", true, "and does not pretend to be a report");
   px = Object.assign(PX_BLANK(), clone(PX_EXAMPLE), {ex:false}); renderPostmortem(); h = view.innerHTML;
   eq(/data-px="reset"/.test(h) && /data-px="sharelink"/.test(h) && /data-px="legal"/.test(h) && /data-px="slack"/.test(h) && /data-px="tracker"/.test(h), true, "header actions: reset, share, Legal, Slack, tracker");
-  eq(h.indexOf('data-px="example"') < h.indexOf('data-px="edit"') && h.indexOf('data-px="edit"') < h.indexOf('data-px="reset"') && h.indexOf('data-px="reset"') < h.indexOf('data-px="save"') && h.indexOf('data-px="save"') < h.indexOf('data-px="download"') && h.indexOf('data-px="download"') < h.indexOf('data-px="tracker"'), true, "in the house order");
+  { const at = x => h.indexOf(x), order = ['data-px="edit"', 'data-px="download"', 'data-rhmore', 'data-px="sharelink"', 'data-px="tracker"'].concat(/rh-saved/.test(h) ? [] : ['data-px="save"']).concat(['data-px="reset"', 'data-px="example"', 'data-px="legal"', 'data-px="slack"']).map(at);
+    eq(order.every((i, k) => i >= 0 && (!k || i > order[k - 1])), true, "in the house order: Edit answers, Download, then the More menu (" + order.join(",") + ")"); }
   eq(/btn sm primary" data-px="download"/.test(h), true, "Download is the primary button");
   undos = 0; pxAct("reset"); eq(undos, 1, "Start over offers Undo"); eq(px.name, "", "and clears"); eq(px.view !== "report", true, "back to the intro");
   px = Object.assign(PX_BLANK(), clone(PX_EXAMPLE)); pxAct("example"); eq(px.ex && px.view === "report" && /Example:/.test(view.innerHTML) && /Pixelry/.test(view.innerHTML), true, "See an example loads Pixelry with its banner");
@@ -171,8 +173,10 @@ const body = async function(){
   pxTabSet("score"); eq(px.tab, "score", "switching a tab is saved"); px.tab = "doc";
   eq(/(^|[^A-Za-z])Sev [0-9]/.test(h) || /(^|[^A-Za-z])Sev [0-9]/.test(team) || /(^|[^A-Za-z])Sev [0-9]/.test(legal) || /(^|[^A-Za-z])Sev [0-9]/.test(pxSlack(px)), false, "no bare Sev: severity is spelled out");
   eq(/Severity 2/.test(h) && /severity 2/.test(pxVerdict(px, pxScore(px))), true, "severity 2 reads as severity 2");
-  const labels = [...h.slice(0, h.indexOf("px-root")).matchAll(/<button type="button" class="btn sm[^"]*" data-px="[a-z]+"[^>]*>(?:<svg>.*?<[/]svg>)?([^<]+)<[/]button>/g)].map(m => m[1]);
-  eq(labels.join("|"), [SEE_EXAMPLE_LABEL, EDIT_ANSWERS_LABEL, START_OVER_LABEL, "Save to workspace", DOWNLOAD_LABEL, SEND_TRACKER_LABEL, "For Legal", "Slack message", COPY_LINK_LABEL].join("|"), "the header uses the shared house labels in the house order: " + labels.join(" | "));
+  const top = h.slice(0, h.indexOf("px-root")), labels = [...top.matchAll(/<button type="button" class="btn sm[^"]*" data-px="[a-z]+"[^>]*>(?:<svg>.*?<[/]svg>)?([^<]+)<[/]button>/g)].map(m => m[1]);
+  const menu = [...top.matchAll(/<button type="button" role="menuitem" data-px="[a-z]+"[^>]*>(?:<svg>.*?<[/]svg>)?<span>([^<]+)<[/]span><[/]button>/g)].map(m => m[1]);
+  eq(labels.join("|"), [EDIT_ANSWERS_LABEL, DOWNLOAD_LABEL].join("|"), "the header row is Edit answers and Download: " + labels.join(" | "));
+  eq(menu.join("|"), [COPY_LINK_LABEL, SEND_TRACKER_LABEL].concat(/rh-saved/.test(h) ? [] : [wsSaveLabel("postmortem", px)]).concat([START_OVER_LABEL, SEE_EXAMPLE_LABEL, "For Legal", "Slack message"]).join("|"), "the More menu uses the shared house labels in the house order: " + menu.join(" | "));
   eq(/Example loaded/.test(rd("partPX.js")) && !/Example loaded: /.test(rd("partPX.js")), true, "the example toast is short");
   out.push("report: verdict, actions, then Details; six real tabs, one shown at a time, Document first; no bare Sev; header buttons " + labels.join(", "));
 

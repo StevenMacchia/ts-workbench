@@ -5,9 +5,9 @@
    every other tool: premortem, tabletop, maturity, coverage, metrics, vendors, policy, coppa, grooming,
    reporting, dsa, eval, notice, appeal, transparency, plan, review, workspace.
    Saved under tswb:intro:<route>, a plain boolean per route. No other saved shape changes.
-   Four tools already open on their own guided intro (gdRender's gdIntroHTML, or maturity's own
-   maIntroHTML): COPPA, DSA, vendors, maturity. For those the purpose card sits in front of that
-   screen rather than repeating it, so their card text below is shorter on purpose.
+   Guided tools (INTRO_OWN_START below) open on their own one start screen (gdIntroHTML), so the card
+   steps aside for them and only the walkthrough is used, from "How this works". Their card text is
+   kept for that walkthrough and for the routes that still show the card.
    ========================================================= */
 const introSeen = route => store.get("intro:" + route, false);
 const introMark = route => store.set("intro:" + route, true);
@@ -20,7 +20,7 @@ const INTRO_SPECS = {
     heading:"How your feature could be misused, before launch",
     who:"a team about to ship a product or feature.",
     leave:"every risk that applies, how serious, and the five actions to do first.",
-    mins:"about 3 minutes. No Trust &amp; Safety background needed.",
+    mins:"about 8 minutes. No Trust &amp; Safety background needed.",
     walk:[
       {title:"Twelve plain questions", line:"What you're building, who uses it and how. No right answer is required to move on.",
         preview:() => `<div class="gd-opts" role="group" aria-label="Example question"><button type="button" class="gd-opt on" tabindex="-1"><span class="gd-radio" aria-hidden="true"></span><span class="gd-ot"><b>Anyone can message anyone</b><span>Including people who don't follow each other.</span></span><kbd aria-hidden="true">1</kbd></button></div>`},
@@ -321,11 +321,17 @@ function walkOpen(route, onStart){
 }
 
 /* ---------- gate: show the card in place of each tool's own first screen, once per route ---------- */
+// Guided tools open on their own start screen (gdIntroHTML in partGD.js, or the pre-mortem's copy of it), which already
+// names the tool, says how long it takes and offers the finished example. The card in front of it made two starts that
+// disagreed on the time, so on these routes the card steps aside and the tool's own screen is the one start. The
+// walkthrough stays one click away under "How this works".
+const INTRO_OWN_START = ["premortem", "coppa", "dsa", "grooming", "reporting", "postmortem", "policy", "vendors", "notice", "appeal", "transparency"];
+const introOwnStart = route => { if(!INTRO_OWN_START.includes(route)) return false; if(!introSeen(route)) introMark(route); return true; };
 // orig is the tool's real render function; wrapping it keeps every existing call site (ROUTES, gdRender
 // splices, "Start over" buttons, re-renders mid-flow) working exactly as before, once the card has been seen.
 function introGate(route, orig){
   return function(){
-    if(introSeen(route)) return orig.apply(this, arguments);
+    if(introSeen(route) || introOwnStart(route)) return orig.apply(this, arguments);
     const args = arguments;
     // Same chrome as every other screen on this route (the assessment step bar, where it applies),
     // the card itself in the studio's own centred, max-width wrapper. help=false: the card already
@@ -355,7 +361,7 @@ const renderWorkspace9 = renderWorkspace; renderWorkspace = introGate("workspace
 // renderTransparency from inside it); gating renderAI itself covers all three in one place.
 const renderAI9 = renderAI;
 renderAI = function(key){
-  if(introSeen(key)) return renderAI9(key);
+  if(introSeen(key) || introOwnStart(key)) return renderAI9(key);
   const strip = (typeof asStepBar === "function" && typeof HEAD_GROUP !== "undefined" && HEAD_GROUP[key]) ? asStepBar(key, null, false) : "";
   view.innerHTML = strip + `<div class="rtf">${introHTML(key)}</div>`;
   introBind(key, () => renderAI9(key));

@@ -348,7 +348,7 @@ function dsSpec(){
     get:() => Object.keys(ds.ctrl || {}).filter(k => ds.ctrl[k]), toggle:k => { const c = Object.assign({}, ds.ctrl); if(c[k]) delete c[k]; else c[k] = true; setV("ctrl", c); },
     clear:() => { const c = Object.assign({}, ds.ctrl); g.items.forEach(it => delete c[it.k]); setV("ctrl", c); }})));
   return {k:"dsa", tool:{name:"DSA readiness", icon:"dsa", color:"var(--t-ds)"},
-    intro:{title:"Which parts of the DSA apply to you?", lead:"Four plain questions about your service. Then every duty that applies, article by article, the gaps, and four drafts for Legal.",
+    intro:{title:"Which parts of the DSA apply to you?", lead:"Four plain questions. Then every duty that applies, article by article, the gaps, and four drafts for Legal.",
       facts:[["About 7 minutes", "One question at a time. Only the duties that apply to your answers."], ["Article by article", "Every duty cites its article and names who usually owns it."], ["Not legal advice", "A starting point for your conversation with counsel."]], start:"Start"},
     alt:[{n:"Answer everything on one page", run:() => { dsView = "page"; renderDsa(); window.scrollTo(0, 0); focusQuiet(document.querySelector("#view h1")); }}]
       .concat(typeof orgGet === "function" && orgGet().confirmed ? [{n:"Start from your profile", run:() => dsAct("fromorg")}] : []).concat([{n:"See a finished example", run:() => dsAct("example")}]),
@@ -368,8 +368,9 @@ function renderDsa(){
           reset:{attrs:'data-ds="reset"', label:START_OVER_LABEL},
           save:{attrs:'data-ds="save"', label:wsSaveLabel("dsa", ds), icon:"save"},
           download:{attrs:'data-ds="memo"', label:"Memo for Legal", icon:"download"},
-          tracker:s.gaps.length ? {attrs:'data-ds="tasks"', label:SEND_TRACKER_LABEL, icon:"send"} : null
-        }, `<button type="button" class="btn sm" data-ds="sharelink">${COPY_LINK_LABEL}</button>`))
+          tracker:s.gaps.length ? {attrs:'data-ds="tasks"', label:SEND_TRACKER_LABEL, icon:"send"} : null,
+          share:{attrs:'data-ds="sharelink"', label:COPY_LINK_LABEL}
+        }))
     : head("DSA readiness", "Which EU Digital Services Act duties apply to your service, article by article, and the gaps, with drafts to edit.", "Build safely",
         `<span class="toast" id="ds-toast" role="status" aria-live="polite"></span><button type="button" class="btn sm" data-ds="example">${SEE_EXAMPLE_LABEL}</button>${ds.tier ? `<button type="button" class="btn sm" data-ds="reset">${START_OVER_LABEL}</button>` : ""}${typeof orgGet === "function" && orgGet().confirmed ? `<button type="button" class="btn sm" data-ds="fromorg">Start from your profile</button>` : ""}`))
     + `<div class="ds-root cp-root">${report ? dsReportHTML(x, ap, s) : dsSetupHTML(x, ap, s)}</div>`;
@@ -398,19 +399,20 @@ function dsReportHTML(x, ap, s){
   const tab = ["plan", "duties", "drafts"].includes(ds.tab) ? ds.tab : "plan", tone = s.crit ? "crit" : s.pct >= 80 ? "good" : "high";
   const feats = DS_FEAT.filter(f => ds.feat[f[0]]).map(f => f[3]);
   const sentence = `${esc(ap.h)}. ${s.pct}% ready${s.crit ? `, with ${s.crit} critical gap${s.crit === 1 ? "" : "s"}` : s.total ? ", no critical gaps" : ""}.`;
-  const actions = s.gaps.slice(0, 3).map(r => ({t:r.t, sub:r.fix}));
+  const actions = s.gaps.slice(0, 3).map(r => ({t:r.t, sub:r.fix, meta:[DS_OWNERS[r.o], r.cite].filter(Boolean).join(" · ")}));
   const bench = dsBenchPct();
   return `<div class="pol-report cp-report ds-report">
     ${ds.shared ? shareBannerHTML('data-ds="unshare"') : ""}
     ${ds.ex ? `<div class="banner"><span><strong>This is an example:</strong> Pixelry, a social video platform with EU users, established in the US, partway to compliance. Start over to check your own service.</span><button type="button" class="btn sm" data-ds="reset">Start over</button></div>` : ""}
     <div class="card pol-sum tr-sum"><div class="tr-ring cp-ring ds-ring ${tone}"><b>${s.pct}%</b><span>ready</span></div>
-      <div><span class="eyebrow">${esc(dsLabel(DS_TIERS, ds.tier))}${ds.size && ds.tier !== "vlop" ? " · " + esc(dsLabel(DS_SIZE, ds.size).toLowerCase()) : ""}${ds.est ? " · " + (ds.est === "eu" ? "established in the EU" : "established outside the EU") : ""}</span><div class="verdict-row" aria-live="polite"><h2 class="pol-verdict">${sentence}</h2>${gradeBadge(s.pct, "Share of applicable DSA duties in place")}</div><p class="note">${esc(ap.t)}</p>
-      ${bench !== null && !ds.ex ? `<p class="bench-line">Typical for a growth-stage social media company like the built-in example (Pixelry): ${bench}% ready</p>` : ""}
-        <div class="cp-kpis"><span class="pill ${s.crit ? "crit" : "good"}">${s.crit} critical gap${s.crit === 1 ? "" : "s"}</span><span class="pill">${s.met} of ${s.total} duties in place</span>${feats.length ? `<span class="pill">${esc(feats.join(" · "))}</span>` : ""}</div>
+      <div><div class="verdict-row" aria-live="polite"><h2 class="pol-verdict">${sentence}</h2>${gradeBadge(s.pct, "Share of applicable DSA duties in place")}</div>
         <span class="toast" id="ds-toast" role="status" aria-live="polite"></span></div></div>
-    ${actions.length ? `<ol class="pk-list gd-vacts">${actions.map(a => `<li><b>${esc(a.t)}.</b> ${esc(a.sub)}</li>`).join("")}</ol>` : ""}
+    ${verdictActionsHTML(actions.map(a => ({t:vactShort(a.t, 22), why:vactShort(a.sub, 16), meta:a.meta || ""})), s.gaps && s.gaps.length > 3 ? {n:s.gaps.length, attrs:'data-ds="allplan"'} : null)}
     ${chapterLinkHTML("dsa")}
     <details class="ev-details"${detailsOpenAttr()}><summary>Details <span class="note">Your plan, duties and drafts</span></summary>
+    <div class="rep-glance"><span class="eyebrow">${esc(dsLabel(DS_TIERS, ds.tier))}${ds.size && ds.tier !== "vlop" ? " · " + esc(dsLabel(DS_SIZE, ds.size).toLowerCase()) : ""}${ds.est ? " · " + (ds.est === "eu" ? "established in the EU" : "established outside the EU") : ""}</span><p class="note">${esc(ap.t)}</p>
+      ${bench !== null && !ds.ex ? `<p class="bench-line">Typical for a growth-stage social media company like the built-in example (Pixelry): ${bench}% ready</p>` : ""}
+        <div class="cp-kpis"><span class="pill ${s.crit ? "crit" : "good"}">${s.crit} critical gap${s.crit === 1 ? "" : "s"}</span><span class="pill">${s.met} of ${s.total} duties in place</span>${feats.length ? `<span class="pill">${esc(feats.join(" · "))}</span>` : ""}</div></div>
     <div class="card pol-tabs"><div class="card-h"><div class="segs" role="group" aria-label="Report sections">${[["plan", "Your plan", s.gaps.length], ["duties", "Duties", s.total], ["drafts", "Drafts", DS_DRAFTS.length]].map(([k, nm, c]) => `<button type="button" data-dstab="${k}" aria-pressed="${tab === k}">${nm} <span class="mono" style="opacity:.6">${c}</span></button>`).join("")}</div></div>
       <div class="card-b">${tab === "duties" ? dsReqsHTML(x, s) : tab === "drafts" ? dsDraftsHTML() : dsPlanHTML(x, s)}</div></div>
     </details>
@@ -454,6 +456,7 @@ function tkFromDsa(){
 function dsRerender(sel){ ds.ex = false; dsSave(); const y = window.scrollY; renderDsa(); window.scrollTo(0, y); const el = sel && document.querySelector(sel); if(el) try{ el.focus({preventScroll:true}); }catch(e){ el.focus(); } }
 function dsAct(a){
   switch(a){
+    case "allplan": ds.tab = "plan"; dsSave(); return detailsShowPlan(renderDsa);
     case "example": ds = Object.assign(DS_BLANK(), JSON.parse(JSON.stringify(DS_EXAMPLE))); gdReset("dsa"); dsView = null; store.set("ws:cur:dsa", null); dsSave(); renderDsa(); window.scrollTo(0, 0); return gsay("Example loaded: Pixelry, a social video platform with EU users");
     case "fromorg": ds = Object.assign(DS_BLANK(), dsFromOrg()); gdReset("dsa"); dsView = "page"; store.set("ws:cur:dsa", null); dsSave(); renderDsa(); window.scrollTo(0, 0); return gsay("Filled in from your profile. Check each answer");
     case "reset": { const snap = {d:JSON.parse(JSON.stringify(ds)), v:dsView, g:gdSnap("dsa")}; ds = DS_BLANK(); gdReset("dsa"); dsView = null; store.set("ws:cur:dsa", null); dsSave(); renderDsa(); window.scrollTo(0, 0); withUndo("Cleared", snap, s2 => { ds = s2.d; dsView = s2.v; gdRestore("dsa", s2.g); dsSave(); renderDsa(); }); return focusQuiet(document.querySelector("#view h1")); }

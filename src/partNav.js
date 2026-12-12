@@ -279,7 +279,8 @@ function phSync(){
     // the bar names the tool the same way the sidebar and the title do (the strip may say a journey step's name)
     if(ROUTE_LABEL[r]) name = ROUTE_LABEL[r];
   }else if(PH_TOOLBAR[r]){
-    name = ROUTE_LABEL[r] || ""; label = asInAssessment() ? "Assessment" : "All tools"; href = asInAssessment() ? "#overview" : "#tools";
+    const inAs = typeof asInFlow === "function" ? asInFlow(r) : asInAssessment();
+    name = ROUTE_LABEL[r] || ""; label = inAs ? "Assessment" : "All tools"; href = inAs ? "#overview" : "#tools";
     hasHelp = !!view.querySelector(PH_PILL);
   }else{
     name = r === "overview" || r === "tools" || !ROUTE_LABEL[r] ? "T&S Workbench" : ROUTE_LABEL[r];

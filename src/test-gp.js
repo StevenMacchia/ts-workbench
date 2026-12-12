@@ -12,7 +12,7 @@ const body = function(){
   gp = GP_BLANK(); gpView = null; gdReset("grooming"); renderGrooming(); let h = view.innerHTML; if(bad(h)) throw new Error("blank intro bad: " + where(h));
   eq(/How could an adult reach a child, and what's in the way/.test(h) && /data-gd="start"/.test(h) && /Answer everything on one page/.test(h) && /See a finished example/.test(h), true, "guided intro with the one-page form and the example as ways in");
   eq(/Nothing here describes how grooming is done, only what a platform can see/.test(h), true, "the content rule is stated on the intro");
-  gdGo(gdCur, "start"); eq(/What's the product or feature called\?/.test(view.innerHTML), true, "first question: the name (optional)"); gdGo(gdCur, "next");
+  gdGo(gdCur, "start"); eq(/What's the product or feature called\?/.test(view.innerHTML), true, "first question: the name (optional)"); gdGo(gdCur, "skip");
   eq(/Who can use it\?/.test(view.innerHTML) && (view.innerHTML.match(/data-gdpick=/g) || []).length, 4, "who can use it, four answers");
   gdPick(gdCur, "teens"); gdGo(gdCur, "next"); eq(gp.youth, "teens", "answer saved"); eq(/How do you know how old someone is\?/.test(view.innerHTML), true, "a teen product is asked how it knows ages");
   gdPick(gdCur, "declared"); gdGo(gdCur, "next"); eq(/How could a stranger find another user\?/.test(view.innerHTML), true, "then the find stage");
@@ -49,7 +49,7 @@ const body = function(){
   eq(gp.ex && gp.svc === "Pixelry", true, "example loaded"); const s = score();
   eq(s.pct > 0 && s.pct < 100, true, "the example is partway there: " + s.pct + "%"); eq(s.first.st.k, "reach", "Pixelry's first open stage is reach");
   eq(/This is an example/.test(h) && /class="gp-strip"/.test(h) && /gp-st open/.test(h) && /Read the chapter/.test(h) && /Edit answers/.test(h) && /Copy link/.test(h), true, "example banner, stage strip, chapter link and header actions");
-  eq((h.match(/<li><b>/g) || []).length, 3, "three actions under the verdict");
+  eq(((h.match(/<ol class="firstlist vacts">([\s\S]*?)<\/ol>/) || ["", ""])[1].match(/<li>/g) || []).length, 3, "three actions under the verdict");
   eq(new RegExp(`${s.evidenced} of ${s.met} checked or measured`).test(h), true, "the evidence count is a pill"); eq(s.checks.length > 0 && /Check it works/.test(h), true, "the plan ends with the checks to run");
   eq(/Track it/.test(h) && /#metrics\/unsafe-contact-rate-for-minors/.test(h), true, "the prevention measures link into the metrics framework");
   ["path", "drafts", "sg"].forEach(t => { gp.tab = t; renderGrooming(); if(bad(view.innerHTML)) throw new Error(t + " tab bad: " + where(view.innerHTML)); });

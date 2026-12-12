@@ -60,6 +60,8 @@ const body = async function(){
     T.set(); T.render(); let h = view.innerHTML;
     if(bad(h)) throw new Error(route + ": the report draws a bad value");
     captured.length = 0;
+    // on a report with the shared header, the Copy link pressed below is the one inside the More menu
+    if(/id="rh-menu"/.test(h) && !T.act) eq(/<button type="button" role="menuitem" data-[a-z]+="sharelink"/.test(h) && !/<button type="button" class="btn sm" data-[a-z]+="sharelink"/.test(h), true, route + ": Copy link sits in the More menu");
     try{ if(T.act) T.act(); else press(h); }catch(e){ throw new Error(route + ": Copy link threw " + e.message); }
     eq(captured.length, 1, route + ": Copy link builds exactly one link");
     const c = captured[0]; eq(c.route, route, route + ": the link is for its own route");
@@ -157,11 +159,22 @@ const body = async function(){
   };
   for(const route of Object.keys(guided)){
     const T = guided[route]; store.set("intro:" + route, true); location.hash = "#" + route;
-    // the header on the first render of a report: the whole house set, in order
+    // the header on the first render of a report, one row: Edit answers, Download (the one primary button), then the More
+    // menu holding Copy link, Send to tracker, Save to workspace, Start over and See an example, in that order
     T.set(); T.render(); let h = view.innerHTML;
-    const order = [">See an example<", ">Edit answers<", ">Start over<", "Save", "Download"].map(s => s === "Save" ? h.search(/data-[a-z]+="save"/) : h.indexOf(s));
-    if(route !== "transparency") order.splice(4, 1, h.search(/data-[a-z]+="(memo|brief)"/));
-    if(order.some(i => i < 0) || order.some((i, k) => k && i < order[k - 1])) throw new Error(route + ": report header is not See an example, Edit answers, Start over, Save, Download in order " + order.join(","));
+    const dl = route === "transparency" ? h.search(/data-[a-z]+="download"/) : h.search(/data-[a-z]+="(memo|brief)"/);
+    const mOpen = h.indexOf('<span class="tb-newmenu rh-menu" id="rh-menu" role="menu"'), mClose = h.indexOf("</span></span>", mOpen);
+    const row = [h.indexOf(">Edit answers<"), dl, h.indexOf('data-rhmore="1"'), mOpen];
+    if(row.some(i => i < 0) || row.some((i, k) => k && i < row[k - 1])) throw new Error(route + ": report header is not Edit answers, Download, More in order " + row.join(","));
+    eq((h.slice(0, mOpen).match(/class="btn sm primary"/g) || []).length, 1, route + ": Download is the one primary button");
+    eq(/<button type="button" class="btn sm primary" data-[a-z]+="(memo|brief|download)"/.test(h), true, route + ": and it is the download");
+    eq(/aria-label="More actions" aria-haspopup="menu" aria-expanded="false" aria-controls="rh-menu"/.test(h) && /id="rh-menu" role="menu" aria-label="More actions" hidden/.test(h), true, route + ": More is a labelled menu button, closed on first render");
+    const menu = h.slice(mOpen, mClose), at = x => menu.search(x);
+    const items = [/="sharelink"/, /="save"|data-rhsaved/, />Start over</, />See an example</].map(at);
+    if(/rh-saved/.test(h)) items.splice(1, 1);
+    if(items.some(i => i < 0) || items.some((i, k) => k && i < items[k - 1])) throw new Error(route + ": the More menu is not Copy link, Save to workspace, Start over, See an example in order " + items.join(","));
+    if(/="tasks"/.test(menu) && !(at(/="sharelink"/) < at(/="tasks"/) && at(/="tasks"/) < at(/>Start over</))) throw new Error(route + ": Send to tracker sits between Copy link and Start over in the menu");
+    eq(/role="menuitem"[^>]*="sharelink"/.test(menu) && !/class="btn sm" data-[a-z]+="sharelink"/.test(h), true, route + ": Copy link lives inside the menu, not in the row");
     // from the report
     undo = null; T.act("reset"); eq(T.here(), false, route + ": Start over clears the answers"); eq(typeof undo, "function", route + ": Start over offers Undo");
     undo(); eq(T.here(), true, route + ": Undo brings the answers back"); h = view.innerHTML;
