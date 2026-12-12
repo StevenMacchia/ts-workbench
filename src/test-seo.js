@@ -9,7 +9,7 @@ const nav = rd("partNav.js");
 const a = nav.indexOf("const ROUTE_LABEL"), b = nav.indexOf("const initials2");
 if(a < 0 || b < 0) throw new Error("seo block not found in partNav.js");
 const AIS = ["notice", "appeal", "transparency"];
-const run = new Function("document", "AI_TOOLS", nav.slice(a, b) + "\nreturn {ROUTE_LABEL, ROUTE_DESC, seoUpdate};");
+const run = new Function("document", "AI_TOOLS", nav.slice(a, b) + "\nreturn {ROUTE_LABEL, ROUTE_DESC, ROUTE_META_DESC, seoUpdate};");
 const meta = {content: "Site description."}, canon = {href: ""};
 const SITE = "https://stevenmacchia.com/ts-workbench/";
 const doc = {title: "T&S Workbench: free Trust & Safety tools",
@@ -17,19 +17,21 @@ const doc = {title: "T&S Workbench: free Trust & Safety tools",
     : s === 'meta[property="og:url"]' ? {getAttribute: () => SITE}
     : s === 'link[rel="canonical"]' ? {setAttribute: (k, v) => { canon.href = v; }} : null};
 const ai = {}; AIS.forEach(k => { ai[k] = {desc: "AI tool " + k + " description."}; });
-const {ROUTE_LABEL, ROUTE_DESC, seoUpdate} = run(doc, ai);
+const {ROUTE_LABEL, ROUTE_DESC, ROUTE_META_DESC, seoUpdate} = run(doc, ai);
 const routes = Object.keys(ROUTE_LABEL), titles = {}, descs = {};
 routes.forEach(r => {
   seoUpdate(r);
   titles[r] = doc.title; descs[r] = meta.content;
   if(r === "overview"){ eq(doc.title, "T&S Workbench: free Trust & Safety tools", "home title unchanged"); eq(canon.href, SITE, "home canonical is the root"); }
   else { eq(doc.title, ROUTE_LABEL[r] + " · T&S Workbench", r + " title"); eq(canon.href, SITE + r, r + " canonical is its own path"); }
+  if(r !== "overview"){ const n = (ROUTE_META_DESC[r] || "").length; if(n < 100 || n > 160) throw new Error(r + ": search description is " + n + " characters, want 100 to 160"); eq(descs[r], ROUTE_META_DESC[r], r + " head description is the search description"); if(/[\u2013\u2014]/.test(ROUTE_META_DESC[r])) throw new Error(r + ": dash in description"); }
   if(!descs[r] || descs[r] === "Site description." && r !== "overview") throw new Error(r + ": no description of its own");
 });
 eq(new Set(Object.values(titles)).size, routes.length, "every route has a distinct title");
 // A route with no label (unknown path) falls back to the home title, and the home description comes back
 seoUpdate("nope"); eq(doc.title, "T&S Workbench: free Trust & Safety tools", "unknown route is home");
 eq(meta.content, "Site description.", "home description restored");
+Object.keys(ROUTE_META_DESC).forEach(k => { if(!ROUTE_LABEL[k]) throw new Error("ROUTE_META_DESC has a route with no label: " + k); });
 Object.keys(ROUTE_DESC).forEach(k => { if(!ROUTE_LABEL[k]) throw new Error("ROUTE_DESC has a route with no label: " + k); });
 console.log("seo: " + routes.length + " routes, " + routes.length + " distinct titles and canonical paths, descriptions for all");
 
@@ -50,6 +52,7 @@ if(site){
   if(!html.includes('<link rel="canonical" href="' + site + '/">')) throw new Error("static canonical missing");
   if(!html.includes('const APP_BASE = "' + new URL(site).pathname + '/";')) throw new Error("APP_BASE not filled in on the public page");
   // One real page per sitemap path (docs/<route>.html), so GitHub Pages answers the path with a 200 and crawlers see the route's own head
+  const ldBlocks = (h, name) => [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => { try { return JSON.parse(m[1]); } catch(e){ throw new Error(name + ": JSON-LD does not parse: " + e.message); } }).map(o => { eq(o["@context"], "https://schema.org", name + " ld context"); return o; });
   const esc = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
   const want2 = routes.filter(r => !skip.includes(r)), have = fs.readdirSync(path.join(D, "..", "docs")).filter(n => n.endsWith(".html") && n !== "index.html" && n !== "404.html").sort();
   eq(have.join(","), want2.map(r => r + ".html").sort().join(","), "docs has one <route>.html per sitemap route and no others");
@@ -61,12 +64,30 @@ if(site){
     if(!h.includes('<meta property="og:image" content="' + site + '/og-image.png">')) throw new Error(r + ".html: og:image missing");
     const d = /<meta name="description" content="([^"]+)">/.exec(h);
     if(!d) throw new Error(r + ".html: no description");
-    if(r in ROUTE_DESC && d[1] !== esc(ROUTE_DESC[r])) throw new Error(r + ".html: description differs from ROUTE_DESC");
+    if(d[1] !== esc(ROUTE_META_DESC[r])) throw new Error(r + ".html: description differs from ROUTE_META_DESC");
+    if(!h.includes('<meta property="og:description" content="' + d[1] + '">')) throw new Error(r + ".html: og:description differs");
+    if(h.includes('og:image:height" content="627"') || !h.includes('og:image:height" content="630"')) throw new Error(r + ".html: og:image:height must be 630");
+    const lds = ldBlocks(h, r + ".html"), g = lds[0]["@graph"], app = g.find(x => x["@type"] === "WebApplication"), bc = g.find(x => x["@type"] === "BreadcrumbList");
+    if(!app || !bc) throw new Error(r + ".html: needs WebApplication and BreadcrumbList");
+    eq(app.name, ROUTE_LABEL[r], r + " ld name"); eq(app.url, site + "/" + r, r + " ld url"); eq(app.description, ROUTE_META_DESC[r], r + " ld description"); eq(app.applicationCategory, "BusinessApplication", r + " category"); eq(app.isAccessibleForFree, true, r + " free"); eq(app.offers.price, "0", r + " price");
+    eq(app.author["@id"], "https://stevenmacchia.com/#person", r + " author id"); if(!g.some(x => x["@type"] === "Person" && x["@id"] === "https://stevenmacchia.com/#person" && x.name === "Steven Macchia")) throw new Error(r + ": Person missing");
+    eq(bc.itemListElement.map(i => i.item).join(" "), "https://stevenmacchia.com/ " + site + "/ " + site + "/" + r, r + " breadcrumb");
+    const ns = /<noscript>([\s\S]*?)<\/noscript>/.exec(h)[1], hrefs = [...ns.matchAll(/href="(\/[^"]*)"/g)].map(x => x[1]);
+    want2.filter(o => o !== r).forEach(o => { if(!hrefs.includes(new URL(site).pathname + "/" + o)) throw new Error(r + ".html: noscript lacks a link to " + o); });
     if(!h.includes("<noscript><h1>" + esc(ROUTE_LABEL[r]) + "</h1>")) throw new Error(r + ".html: no noscript heading");
     if(!h.includes('fetch("index.html"') || !h.includes("document.write(")) throw new Error(r + ".html: loader script missing");
     if(/<script[^>]*cloudflareinsights/.test(h)) throw new Error(r + ".html: the beacon belongs to the app, not the stub (a visit would count twice)");
-    if(Buffer.byteLength(h) > 6000) throw new Error(r + ".html: stub grew past 6 KB, it should stay small");
+    if(Buffer.byteLength(h) > 12000) throw new Error(r + ".html: stub grew past 12 KB, it should stay small");
   });
+  // Home page: JSON-LD (Person, WebSite, WebApplication), noscript intro and tool links, og:image height, sitemap lastmod
+  { const g = ldBlocks(html, "index.html"); eq(g.length, 1, "home has one JSON-LD block"); const gg = g[0]["@graph"], types = gg.map(x => x["@type"]).join(",");
+    eq(types, "Person,WebSite,WebApplication", "home JSON-LD types"); eq(gg[0]["@id"], "https://stevenmacchia.com/#person", "home Person id"); eq(gg[2].author["@id"], "https://stevenmacchia.com/#person", "home author id");
+    const ns = /<noscript><h1>T&amp;S Workbench<\/h1>([\s\S]*?)<\/noscript>/.exec(html); if(!ns) throw new Error("home has no noscript block");
+    want2.forEach(r => { if(!ns[1].includes('href="' + new URL(site).pathname + "/" + r + '"')) throw new Error("home noscript lacks a link to " + r); });
+    if(html.includes('og:image:height" content="627"') || !html.includes('og:image:height" content="630"')) throw new Error("home og:image:height must be 630");
+    const sm = docs("sitemap.xml"), lm = rd("build-date.txt").trim(); if(!/^\d{4}-\d{2}-\d{2}$/.test(lm)) throw new Error("build-date.txt format");
+    eq((sm.match(/<lastmod>/g) || []).length, locs.length, "every sitemap entry has lastmod"); if(sm.split("<lastmod>" + lm + "</lastmod>").length - 1 !== locs.length) throw new Error("sitemap lastmod is not the build date");
+    console.log("home: JSON-LD parses (" + types + "), noscript lists " + want2.length + " tools, sitemap lastmod " + lm); }
   console.log("route pages: " + want2.length + " files, each with its own title, description, canonical and og tags");
   console.log("sitemap: " + locs.length + " URLs as paths; robots.txt points at it; APP_BASE " + new URL(site).pathname + "/");
 }
@@ -148,7 +169,7 @@ console.log("404 page: forwards all " + routes.length + " tool paths, leaves unk
     const ss = dir["script-src"] || [];
     eq(ss.includes("'unsafe-inline'") || ss.includes("'unsafe-eval'"), false, name + ": script-src allows inline or eval code");
     ["frame-src", "object-src", "base-uri", "form-action"].forEach(k => eq((dir[k] || []).join(" "), "'none'", name + ": " + k));
-    [...page.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(x => !/\bsrc\s*=/i.test(x[1])).forEach(x => {
+    [...page.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(x => !/\bsrc\s*=/i.test(x[1]) && !/application\/ld\+json/.test(x[1])).forEach(x => {
       const h = "'sha256-" + crypto.createHash("sha256").update(x[2], "utf8").digest("base64") + "'";
       if(!ss.includes(h)) throw new Error(name + ": an inline script has no hash in script-src: " + x[2].slice(0, 60));
     });
