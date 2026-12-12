@@ -591,8 +591,9 @@ function trapFocus(container, e){
 // Every report re-renders its whole view on a tab click, and a fresh <details> starts closed, which would hide
 // the tab that was just clicked. The toggle event doesn't bubble, so it's caught in the capture phase.
 const DETAILS_OPEN = {};
-document.addEventListener("toggle", e => { const d = e.target; if(d && d.matches && d.matches("details.ev-details")) DETAILS_OPEN[hashNow().split("/")[0]] = !!d.open; }, true);
-const detailsOpenAttr = () => DETAILS_OPEN[hashNow().split("/")[0]] ? " open" : "";
+// A second disclosure under Details (the pre-mortem's Next steps, class ev-next) keeps its own state under "<route>:next".
+document.addEventListener("toggle", e => { const d = e.target; if(d && d.matches && d.matches("details.ev-details")) DETAILS_OPEN[hashNow().split("/")[0] + (d.classList && d.classList.contains("ev-next") ? ":next" : "")] = !!d.open; }, true);
+const detailsOpenAttr = k => DETAILS_OPEN[hashNow().split("/")[0] + (k ? ":" + k : "")] ? " open" : "";
 // "See all N actions" under a verdict: draw the report again with Details open (the caller has set its tab to the
 // plan) and bring Details into view
 function detailsShowPlan(render){

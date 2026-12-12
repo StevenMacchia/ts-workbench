@@ -76,8 +76,9 @@ function startHere(r){
     ? `<strong>Low risk exposure.</strong> The most useful things to do first are below.`
     : `<strong>${r.posture[0]} risk exposure</strong>: ${r.counts.crit} critical and ${r.counts.high} high risks, mostly in ${topCats.join(" and ")}.${r.rposture[0] !== r.posture[0] ? ` With your safeguards, ${r.rposture[0].toLowerCase()}.` : ""}`;
   const bandPct = pending ? undefined : PM_BAND_PCT[r.posture[0]];
-  const items = todo.map(s=>({tHTML:gloss(s.t), why:s.covers.length ? `Protects against: ${s.covers[0]}${s.covers.length>1?` and ${s.covers.length-1} more`:""}` : "",
-    meta:[OWNERS[s.o], EFFORT[s.e], s.legal==="applies" ? "Legal requirement" : ""].filter(Boolean).join(" · ")}));
+  // Two lines per action at most: the action, then owner · effort · legal requirement. What each one protects
+  // against is listed in the full plan, in Details.
+  const items = todo.map(s=>({tHTML:gloss(s.t), meta:[OWNERS[s.o], EFFORT[s.e], s.legal==="applies" ? "Legal requirement" : ""].filter(Boolean).join(" · ")}));
   return `<div class="card starthere">
     <div class="card-b" style="display:grid;gap:16px">
       <div class="verdict-row" aria-live="polite">${pending ? "" : bandPct !== undefined ? gradeBadge(bandPct, `Derived from the exposure band: Low→92, Moderate→76, High→50, Severe→20, not a literal percentage`) : ""}<p class="lead">${verdict}</p>${pending ? `<button type="button" class="btn sm primary" data-goq="youth">Answer it</button>` : ""}</div>
@@ -182,9 +183,15 @@ function renderReport(r){
     ${pmBurnHTML(r)}
     ${chapterLinkHTML("premortem")}
     </details>
-    ${typeof rxBuildHTML === "function" ? rxBuildHTML(r) : ""}
-    ${typeof loopCardHTML === "function" ? loopCardHTML(r) : ""}
-    ${pm.example || typeof journeyNextHTML !== "function" ? "" : journeyNextHTML("premortem")}`;
+    ${pmNextStepsHTML(r)}`;
+}
+// The starter files, the cards that put the assessment to work and the assessment's next step, folded under Details
+// in their own disclosure, so the report ends at Details and the work after it is one click away
+function pmNextStepsHTML(r){
+  const jn = pm.example || typeof journeyNextHTML !== "function" ? "" : journeyNextHTML("premortem");
+  const inner = (typeof rxBuildHTML === "function" ? rxBuildHTML(r) : "") + (typeof loopCardHTML === "function" ? loopCardHTML(r) : "") + jn;
+  if(!inner.trim()) return "";
+  return `<details class="ev-details ev-next pm-next"${typeof detailsOpenAttr === "function" ? detailsOpenAttr("next") : ""}><summary>Next steps <span class="note">${jn ? "Starter files, drills, metrics and your next assessment step" : "Starter files, drills and metrics for these risks"}</span></summary>${inner}</details>`;
 }
 /* ---------- Risk burn-down: risk before safeguards, what's left now, and the path through the launch plan ---------- */
 // Total risk if the given safeguards were in place, by the same rule as assess()

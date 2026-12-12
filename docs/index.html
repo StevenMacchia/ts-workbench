@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tzHbwBwOYWOvufDQ9T4+gnwaFDr3Iao/97dSiaUMQjA=' 'sha256-5DwEPcsOkbdSytTSYixFXcF7cZbiG4QTs6hOye83X+w=' https://static.cloudflareinsights.com https://cdn.jsdelivr.net 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://stevenmacchia.com https://cloudflareinsights.com https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tzHbwBwOYWOvufDQ9T4+gnwaFDr3Iao/97dSiaUMQjA=' 'sha256-AiVx75xs7yJMbcRhcuaIlFYgSAZ1hboYT7RP0r5/EEE=' https://static.cloudflareinsights.com https://cdn.jsdelivr.net 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://stevenmacchia.com https://cloudflareinsights.com https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>T&amp;S Workbench: free Trust &amp; Safety tools</title>
 <meta name="description" content="Free, private tools for Trust &amp; Safety and product teams: abuse pre-mortems, incident tabletops, a metrics framework, vendor scoring, program maturity, a coverage radar and AI assistants. Built by Steven Macchia.">
@@ -5845,7 +5845,8 @@ details.ev-details[open] > summary{margin-bottom:12px}
 .starthere .verdict-row{gap:14px;flex-wrap:nowrap;align-items:center}
 .starthere .verdict-row .lead{margin:0;font-size:17px;line-height:1.5}
 .starthere .verdict-row .grade{flex:none;margin:0}
-.pm-details > .card,.pm-details > .pm-sum{margin-top:14px}
+.pm-details > .card,.pm-details > .pm-sum,.pm-next > .card{margin-top:14px}
+.ev-details.pm-next{border-top:0;padding-top:0;margin-top:0}
 .pm-answers h3{font-size:16px}
 .pm-sum .note,.pm-sum .bench-line{margin:0}
 
@@ -6764,8 +6765,9 @@ function trapFocus(container, e){
 // Every report re-renders its whole view on a tab click, and a fresh <details> starts closed, which would hide
 // the tab that was just clicked. The toggle event doesn't bubble, so it's caught in the capture phase.
 const DETAILS_OPEN = {};
-document.addEventListener("toggle", e => { const d = e.target; if(d && d.matches && d.matches("details.ev-details")) DETAILS_OPEN[hashNow().split("/")[0]] = !!d.open; }, true);
-const detailsOpenAttr = () => DETAILS_OPEN[hashNow().split("/")[0]] ? " open" : "";
+// A second disclosure under Details (the pre-mortem's Next steps, class ev-next) keeps its own state under "<route>:next".
+document.addEventListener("toggle", e => { const d = e.target; if(d && d.matches && d.matches("details.ev-details")) DETAILS_OPEN[hashNow().split("/")[0] + (d.classList && d.classList.contains("ev-next") ? ":next" : "")] = !!d.open; }, true);
+const detailsOpenAttr = k => DETAILS_OPEN[hashNow().split("/")[0] + (k ? ":" + k : "")] ? " open" : "";
 // "See all N actions" under a verdict: draw the report again with Details open (the caller has set its tab to the
 // plan) and bring Details into view
 function detailsShowPlan(render){
@@ -7907,8 +7909,9 @@ function startHere(r){
     ? `<strong>Low risk exposure.</strong> The most useful things to do first are below.`
     : `<strong>${r.posture[0]} risk exposure</strong>: ${r.counts.crit} critical and ${r.counts.high} high risks, mostly in ${topCats.join(" and ")}.${r.rposture[0] !== r.posture[0] ? ` With your safeguards, ${r.rposture[0].toLowerCase()}.` : ""}`;
   const bandPct = pending ? undefined : PM_BAND_PCT[r.posture[0]];
-  const items = todo.map(s=>({tHTML:gloss(s.t), why:s.covers.length ? `Protects against: ${s.covers[0]}${s.covers.length>1?` and ${s.covers.length-1} more`:""}` : "",
-    meta:[OWNERS[s.o], EFFORT[s.e], s.legal==="applies" ? "Legal requirement" : ""].filter(Boolean).join(" · ")}));
+  // Two lines per action at most: the action, then owner · effort · legal requirement. What each one protects
+  // against is listed in the full plan, in Details.
+  const items = todo.map(s=>({tHTML:gloss(s.t), meta:[OWNERS[s.o], EFFORT[s.e], s.legal==="applies" ? "Legal requirement" : ""].filter(Boolean).join(" · ")}));
   return `<div class="card starthere">
     <div class="card-b" style="display:grid;gap:16px">
       <div class="verdict-row" aria-live="polite">${pending ? "" : bandPct !== undefined ? gradeBadge(bandPct, `Derived from the exposure band: Low→92, Moderate→76, High→50, Severe→20, not a literal percentage`) : ""}<p class="lead">${verdict}</p>${pending ? `<button type="button" class="btn sm primary" data-goq="youth">Answer it</button>` : ""}</div>
@@ -8013,9 +8016,15 @@ function renderReport(r){
     ${pmBurnHTML(r)}
     ${chapterLinkHTML("premortem")}
     </details>
-    ${typeof rxBuildHTML === "function" ? rxBuildHTML(r) : ""}
-    ${typeof loopCardHTML === "function" ? loopCardHTML(r) : ""}
-    ${pm.example || typeof journeyNextHTML !== "function" ? "" : journeyNextHTML("premortem")}`;
+    ${pmNextStepsHTML(r)}`;
+}
+// The starter files, the cards that put the assessment to work and the assessment's next step, folded under Details
+// in their own disclosure, so the report ends at Details and the work after it is one click away
+function pmNextStepsHTML(r){
+  const jn = pm.example || typeof journeyNextHTML !== "function" ? "" : journeyNextHTML("premortem");
+  const inner = (typeof rxBuildHTML === "function" ? rxBuildHTML(r) : "") + (typeof loopCardHTML === "function" ? loopCardHTML(r) : "") + jn;
+  if(!inner.trim()) return "";
+  return `<details class="ev-details ev-next pm-next"${typeof detailsOpenAttr === "function" ? detailsOpenAttr("next") : ""}><summary>Next steps <span class="note">${jn ? "Starter files, drills, metrics and your next assessment step" : "Starter files, drills and metrics for these risks"}</span></summary>${inner}</details>`;
 }
 /* ---------- Risk burn-down: risk before safeguards, what's left now, and the path through the launch plan ---------- */
 // Total risk if the given safeguards were in place, by the same rule as assess()
@@ -17384,8 +17393,8 @@ function trReportHTML(ai){
     </div>
     ${actions.length ? `<ol class="pk-list gd-vacts">${actions.map(a => `<li><b>${esc(a.t)}</b> ${esc(a.sub)}</li>`).join("")}</ol>` : ""}
     ${chapterLinkHTML("transparency")}
+    <details class="ev-details"${detailsOpenAttr()}><summary>Details <span class="note">Counts by category, the report, what the DSA asks for, Claude's summary</span></summary>
     ${trCatTableHTML() ? `<div class="card tr-cat-top"><span class="eyebrow">By category</span><h3 class="pol-lbl" style="margin:2px 0 10px">Notices and own-initiative measures</h3>${trCatTableHTML()}<p class="note">The DSA's own breakdown, straight from your numbers. The full report, in article order, is in the tabs below.</p></div>` : ""}
-    <details class="ev-details"${detailsOpenAttr()}><summary>Details <span class="note">The report, what the DSA asks for, and Claude's summary</span></summary>
     <div class="card pol-tabs"><div class="card-h"><div class="segs" role="group" aria-label="Report sections">
       ${[["report", "The report"], ["checklist", "What the DSA asks for"], ["summary", "Summary by Claude"]].map(([k, n]) => `<button type="button" data-trtab="${k}" aria-pressed="${tab === k}">${n}${k === "checklist" ? ` <span class="mono" style="opacity:.6">${secs.length - p.missing.length}/${secs.length}</span>` : ""}</button>`).join("")}</div></div>
       <div class="card-b">${tab === "checklist" ? trChecklistHTML() : tab === "summary" ? trSummaryHTML(ai) : trPreviewHTML()}</div></div>
