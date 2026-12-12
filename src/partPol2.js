@@ -87,12 +87,15 @@ function renderPolicy(){
   gdCur = null;
   view.innerHTML = (report
     ? headCompact("Policy stress-tester", (pol.company ? esc(pol.company.trim()) + " · " : "") + (pol.result ? "Claude's review" : "Instant checks"),
-        `<button type="button" class="btn sm" data-poledit="1">Edit answers</button>
-         <button type="button" class="btn sm" id="pol-reset">Start over</button>
-         <button type="button" class="btn sm" id="pol-save"><svg><use href="#i-save"/></svg><span>${wsSaveLabel("policy")}</span></button>
-         ${DL ? `<button type="button" class="btn sm primary" id="pol-dl"><svg><use href="#i-download"/></svg>Download</button>` : ""}
-         <button type="button" class="btn sm" id="pol-copyrep">${icon("copy")}Copy as text</button>
-         <button type="button" class="btn sm" id="pol-sharelink">Copy link</button>`)
+        // The house header row: Edit answers, Download, and the More menu with the rest
+        reportHeaderActions({
+          edit:{attrs:'data-poledit="1"', label:EDIT_ANSWERS_LABEL},
+          download:DL ? {attrs:'id="pol-dl"', label:DOWNLOAD_LABEL, icon:"download"} : {attrs:'id="pol-copyrep"', label:"Copy as text", icon:"copy"},
+          share:{attrs:'id="pol-sharelink"', label:COPY_LINK_LABEL},
+          save:{attrs:'id="pol-save"', label:wsSaveLabel("policy"), icon:"save"},
+          reset:{attrs:'id="pol-reset"', label:START_OVER_LABEL},
+          extra:DL ? [{attrs:'id="pol-copyrep"', label:"Copy as text", icon:"copy"}] : []
+        }))
     : head("Policy stress-tester", "Find where reviewers would disagree, what your rule forgets, and how it holds up against real edge cases.", "Build safely",
         `${typeof poweredBy === "function" ? poweredBy(ai ? ["claude"] : []) : ""}<span class="pill ${ai?"accent":""}" title="${ai?"Claude's review runs on your own Claude account, only when you click":"Open this page in Claude while signed in to unlock Claude's review"}"><span class="dot"></span>${ai?"Claude review available":"Instant checks only"}</span><button type="button" class="btn sm" id="pol-full">See an example</button>${pol.rule || pol.heur ? `<button type="button" class="btn sm" id="pol-reset">Start over</button>` : ""}`))
     + (report ? polReportHTML(ai) : polSetupHTML(ai));

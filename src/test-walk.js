@@ -129,7 +129,7 @@ const body = async function(){
   const tier = tabPlan(r); eq(bad(tier), false, "plan tab renders");
   // two lines per action at most (the action, then owner · effort), and the report ends at Details with Next steps folded under it
   eq(/Protects against|vact-why/.test(h), false, "the top actions carry no Protects against line; the full plan in Details has it");
-  pm = fromPreset("teen_social"); { const rep = renderReport(assess(pm)), d = rep.indexOf('class="ev-details pm-details"'), nx = rep.indexOf('class="ev-details ev-next pm-next"');
+  pm = fromPreset("teen_social"); { const rep = renderReport(assess(pm)), d = rep.indexOf('class="ev-details pm-details"'), nx = rep.indexOf('class="ev-details ev-next"');
     eq(d > 0 && nx > d && rep.trim().endsWith("</details>"), true, "the report ends at Details, then the folded Next steps");
     eq(["From this report to files you can start from", "Put this assessment to work"].every(t => rep.indexOf(t) > nx), true, "Build it and Put this assessment to work sit inside Next steps"); }
   out.push(`ordering: a marketplace's first action is "${txt(firstTitle).slice(0, 70)}...", from its own harm areas (${TYPE_CATS.marketplace.join(", ")}), before the universal block; all ${PLATFORMS.length} product types have harm areas`);

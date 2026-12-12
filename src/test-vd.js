@@ -55,7 +55,10 @@ const body = function(){
   vdView = "results"; renderVendors(); h = view.innerHTML; if(bad(h)) throw new Error("bad tie html");
   eq(vdTie().length, 2, "two vendors on the same score are a tie");
   eq(/Vendor A and Vendor B tie at 3\.00/.test(h) && !/comes out ahead/.test(h) && !/ranks first/.test(h), true, "the headline says they tie, not that one is ahead");
-  eq(/<ol class="pk-list gd-vacts"><li><b>Break the tie on the criterion you weight most\./.test(h), true, "the first action is to break the tie");
+  eq(/<ol class="firstlist vacts"><li><span class="t">Break the tie on the criterion you weight most<\/span>/.test(h), true, "the first action is to break the tie");
+  { const top = h.slice(0, h.indexOf('class="ev-details"'));
+    eq(/>Edit answers</.test(top) && /<button type="button" class="btn sm primary" id="vx-(dl|copy)"/.test(top) && /data-rhmore/.test(top) && /role="menuitem" id="vx-sharelink"/.test(top), true, "results header: Edit answers, Download, and the More menu with Copy link");
+    eq(/vd-rail-h|Live result/.test(top), false, "the live ranking sits inside Details"); }
   eq(/tie at 3\.00/.test(vdMarkdown()) && !/ranks first/.test(vdMarkdown()), true, "the download says it too");
   vx.vendors[1].s[CRITERIA[0].k] = 4; renderVendors(); eq(vdTie(), null, "a different score is not a tie"); eq(/comes out ahead/.test(view.innerHTML), true, "and the leader is named again");
   out.push("vendors: a 3.00 vs 3.00 tie is reported as a tie, with 'break the tie' first");

@@ -244,13 +244,26 @@ function cvResultHTML(){
     ${cv.ex || cv.est || cvSummary(cv).rated < cvSummary(cv).total ? "" : typeof journeyNextHTML === "function" ? journeyNextHTML("coverage") : ""}`;
 }
 function cvHeadMeta(){
-  const any = cvSummary(cv).rated;
+  const any = cvSummary(cv).rated, results = cvMode() === "results", acts = any ? cvActions(cv).length : 0;
   return `<span class="toast" id="cv-toast" role="status" aria-live="polite"></span>` + reportHeaderActions({
-    example:(!cv.ex && !any) ? {attrs:'data-cv="example"', label:SEE_EXAMPLE_LABEL} : null,
-    reset:(cv.ex || any) ? {attrs:`data-cv="${cv.ex ? "clear" : "reset"}"`, label:START_OVER_LABEL} : null,
+    edit:results && !cv.ex ? {attrs:'data-cvg="again"', label:EDIT_ANSWERS_LABEL} : null,
+    download:any ? {attrs:'data-cv="download"', label:DOWNLOAD_LABEL, icon:"download"} : null,
+    share:any ? {attrs:'data-cv="sharelink"', label:COPY_LINK_LABEL} : null,
+    tracker:acts ? {attrs:'data-cv="tasks"', label:SEND_TRACKER_LABEL, icon:"send"} : null,
     save:any ? {attrs:'data-cv="save"', label:wsSaveLabel("coverage", cv), icon:"save"} : null,
-    download:any ? {attrs:'data-cv="download"', label:DOWNLOAD_LABEL, icon:"download"} : null
+    reset:(cv.ex || any) ? {attrs:`data-cv="${cv.ex ? "clear" : "reset"}"`, label:START_OVER_LABEL} : null,
+    example:!cv.ex ? {attrs:'data-cv="example"', label:SEE_EXAMPLE_LABEL} : null
   });
+}
+// One sentence for the verdict: the coverage figure, then what is exposed and the biggest gap
+function cvVerdict(){
+  const s = cvSummary(cv), rk = cvRisk(cv);
+  if(!s.rated) return "Rate at least one defense to see your coverage.";
+  const cov = `${s.cov}% ${s.weighted ? "risk-weighted " : ""}coverage`;
+  if(!rk) return `${cov}, with no risk to compare against yet.`;
+  const top = s.exposed.concat(s.gaps).sort((a, b) => b.gap - a.gap);
+  if(!top.length) return `${cov}, keeping pace with the risk in every area you rated.`;
+  return `${cov}, with ${s.exposed.length ? `${s.exposed.length} area${s.exposed.length === 1 ? "" : "s"} exposed` : `${top.length} area${top.length === 1 ? "" : "s"} short of their risk`}; the biggest gap is ${cvHarm(top[0].a)}.`;
 }
 function cvMarkdown(d){
   const s = cvSummary(d), acts = cvActions(d), src = cvSrcName(d);
@@ -308,40 +321,19 @@ function cvNextPos(){
 }
 const cvInAssessment = () => asInAssessment();
 const cvStepBar = pct => asStepBar("coverage", pct, true);
-// A non-interactive peek at the finished example result, below the intro card. Builds the example in a
-// throwaway copy of the module's state, renders the real result markup from it, then puts the visitor's
-// own state back exactly as it was
-function cvPreviewHTML(){
-  const saved = cv;
-  try{
-    cv = JSON.parse(JSON.stringify(CV_EXAMPLE));
-    const acts = cvActions(cv), top = acts.slice(0, 3);
-    return `<div class="gd-preview"><div class="gd-preview-frame" inert aria-hidden="true">
-        <div class="cvr-page">
-          <div class="card cvr-side">
-            <span class="as-eb">Example</span>
-            <div class="pol-verdict">${cvWhy()}</div>
-            ${top.length ? `<ol class="card cvr-top">${top.map((x, i) => `<li><span class="cvr-n mono">${i + 1}</span><div><div class="cvr-th"><b>${esc(x.row.a.n)}</b><span class="note">${esc(x.layer.n)}</span><span class="pill ${x.row.status === "exposed" ? "crit" : "high"}">${x.row.status === "exposed" ? "Exposed" : "Gap"}</span></div><p>${esc(x.text)}</p></div></li>`).join("")}</ol>` : ""}
-          </div>
-          <div class="cvr"><div class="card cvr-radar"><div class="cvr-rh"><b>Risk against coverage</b>${cvLegend(cv)}</div>${cvRadar(cv, true)}</div></div>
-        </div>
-      </div>
-      <div class="gd-preview-fade"><div class="gd-preview-cta"><button type="button" class="btn primary sm" data-cv="example">See the full example</button><span class="note">Or start yours above</span></div></div></div>`;
-  }catch(e){ return ""; }
-  finally{ cv = saved; }
-}
+// The one start screen, the same shape as every guided tool's (gdIntroHTML): the name, one line, Start with the time
+// beside it, quiet ways in with the finished example first. The facts row and the faded example preview are gone; the
+// "Run a pre-mortem first" link says what the third fact used to (no pre-mortem means coverage only).
+const CV_TIME = "About 5 minutes";   // the one time estimate, also the assessment step's (JOURNEY min:5)
 function cvIntroHTML(){
-  const s = cvSummary(cv), n = cvAreas(cv).length, {src, s:srcs} = cvSrc(cv), rk = cvRisk(cv);
-  const from = !src ? "No pre-mortem yet, so this maps coverage only. Run one to compare against real risk." : src === "all" ? `From your ${srcs.pms.length} saved pre-mortem${srcs.pms.length === 1 ? "" : "s"}, worst risk in each area.`
-    : src.startsWith("pm:") ? `From the ${cvSrcName(cv)} pre-mortem.` : "From an example product. Run a pre-mortem for your own.";
-  return `<div class="gd-w gd-intro">
+  const s = cvSummary(cv), {src} = cvSrc(cv);
+  return `<div class="gd-w gd-intro gd-one">
     <span class="gd-tool">${tileHTML("cover", "assess", "sm")}Coverage radar</span>
     <h1>Do your defenses keep up with your risk?</h1>
     <p class="gd-lead">Five short questions per harm. Then your risk beside your defenses, gaps first.</p>
-    <div class="gd-facts"><div>${gdFactTile(0, "assess")}<b>About 5 minutes</b><span>One question at a time. Stop whenever you like.</span></div><div>${gdFactTile(1, "assess")}<b>${n} kinds of harm</b><span>Skip any that can't happen on your platform.</span></div><div>${gdFactTile(2, "assess")}<b>${rk ? "Risk already known" : "Coverage only"}</b><span>${esc(from)}</span></div></div>
-    <div class="gd-a"><button type="button" class="btn primary gd-cta" data-cvg="${s.rated ? "resume" : "start"}">${s.rated ? `Pick up where you left off (${s.rated} of ${s.total})` : "Start"} ${icon("arrow")}</button></div>
-    <div class="gd-alt"><span>Other ways in:</span>${!src ? `<button type="button" class="ov-link" data-ov="new">Run a pre-mortem first, to compare against real risk</button>` : ""}<button type="button" class="ov-link" data-cvg="table">Answer everything in one table</button>${cvMaReady() ? `<button type="button" class="ov-link" data-cv="fillma">Start from your maturity ratings</button>` : ""}<button type="button" class="ov-link" data-cv="example">See a finished example</button></div>
-  </div>${cvPreviewHTML()}`;
+    <div class="gd-a"><button type="button" class="btn primary gd-cta" data-cvg="${s.rated ? "resume" : "start"}">${s.rated ? `Pick up where you left off (${s.rated} of ${s.total})` : "Start"} ${icon("arrow")}</button><span class="gd-time">${CV_TIME}</span></div>
+    <div class="gd-alt"><button type="button" class="ov-link" data-cv="example">See a finished example</button>${!src ? `<button type="button" class="ov-link" data-ov="new">Run a pre-mortem first, to compare against real risk</button>` : ""}<button type="button" class="ov-link" data-cvg="table">Answer everything in one table</button>${cvMaReady() ? `<button type="button" class="ov-link" data-cv="fillma">Start from your maturity ratings</button>` : ""}</div>
+  </div>`;
 }
 function cvApplyHTML(){
   const rk = cvRisk(cv), off = cvOff(), p = typeof wsProfile === "function" ? wsProfile() : null, n = CV_AREAS.length - off.length;
@@ -401,33 +393,28 @@ function cvGuideRender(){
   view.innerHTML = `<div class="gd gd-s-${scr}">${cvStepBar(pct)}<span class="toast" id="cv-toast" role="status" aria-live="polite"></span>${body}</div>`;
 }
 function cvResultsRender(){
-  const s = cvSummary(cv), acts = cvActions(cv), top = acts.slice(0, 3), rk = cvRisk(cv), inAs = cvInAssessment() && !cv.ex;
+  const s = cvSummary(cv), acts = cvActions(cv), rk = cvRisk(cv), inAs = cvInAssessment() && !cv.ex;
   const tabs = [["gaps", `All gaps${acts.length ? ` (${acts.length})` : ""}`], ["answers", "Your answers"], ["source", "Compare against"]];
-  const bench = cvBenchPct();
-  view.innerHTML = `<div class="gd cvr-page">${cvStepBar(100)}<span class="toast" id="cv-toast" role="status" aria-live="polite"></span>
+  const bench = cvBenchPct(), tone = s.exposed.length ? "crit" : s.gaps.length ? "high" : "good";
+  // Two lines per action: the step, then the harm area, the layer and whether it is exposed
+  const items = acts.slice(0, 3).map(x => ({t:vactShort(x.text, 18), meta:`${x.row.a.n} · ${x.layer.n} · ${x.row.status === "exposed" ? "Exposed" : "Gap"}`}));
+  view.innerHTML = headCompact("Coverage radar", cv.ex ? "Example" : "Your coverage", cvHeadMeta()) + `<div class="gd cvr-page cv-report">
     ${cv.shared ? shareBannerHTML('data-cv="unshare"') : ""}
     ${cv.ex ? `<div class="banner ma-exb"><span><strong>This is an example:</strong> a teen social app's risk against a typical early program's coverage.</span><button type="button" class="btn sm" data-cv="clear">Start over</button></div>` : ""}
-    <div class="card cvr-side">
-      <span class="as-eb">${cv.ex ? "Example" : "Coverage mapped"}</span>
-      <h1 class="visually-hidden">Coverage radar results</h1>
-      <div class="verdict-row" aria-live="polite"><div class="pol-verdict">${cvWhy()}</div>${gradeBadge(s.cov, "Weighted coverage against risk, across your rated harm areas")}</div>
-      ${bench !== null && !cv.ex ? `<p class="bench-line">Typical for a teen social app like the built-in example: ${bench}% coverage</p>` : ""}
-      ${top.length ? `<ol class="card cvr-top">${top.map((x, i) => `<li><span class="cvr-n mono">${i + 1}</span><div><div class="cvr-th"><b>${esc(x.row.a.n)}</b><span class="note">${esc(x.layer.n)}</span><span class="pill ${x.row.status === "exposed" ? "crit" : "high"}">${x.row.status === "exposed" ? "Exposed" : "Gap"}</span></div><p>${esc(x.text)}</p></div></li>`).join("")}</ol>` : ""}
-      <div class="cvr-a">${inAs ? `<a class="btn primary" href="#overview">Back to your assessment ${icon("arrow")}</a>` : `<button type="button" class="btn" data-cv="save">${icon("save")}${wsSaveLabel("coverage", cv)}</button>`}
-        ${acts.length ? `<button type="button" class="btn" data-cv="tasks">${icon("send")}Send gaps to your tracker</button>` : ""}
-        <button type="button" class="btn primary" data-cv="download">${icon("download")}Download</button>
-        <button type="button" class="btn" data-cv="sharelink">Copy link</button>
-        ${inAs ? `<button type="button" class="btn" data-cv="save">${icon("save")}${wsSaveLabel("coverage", cv)}</button>` : ""}</div>
-      <div class="cvr-more">${cv.ex ? "" : `<button type="button" class="ov-link" data-cvg="again">Go through the questions again</button>`}<button type="button" class="ov-link" data-cv="${cv.ex ? "clear" : "reset"}">Start over</button></div>
-    </div>
+    <div class="card pol-sum tr-sum"><div class="tr-ring cv-ring ${tone}"><b>${s.cov}%</b><span>covered</span></div>
+      <div><div class="verdict-row" aria-live="polite"><h2 class="pol-verdict">${esc(cvVerdict())}</h2>${gradeBadge(s.cov, "Weighted coverage against risk, across your rated harm areas")}</div></div></div>
+    ${verdictActionsHTML(items, acts.length > items.length ? {n:acts.length, attrs:'data-cv="allgaps"'} : null)}
     ${chapterLinkHTML("coverage")}
     <details class="ev-details"${detailsOpenAttr()}><summary>Details <span class="note">Radar, every gap, your answers and what you compared against</span></summary>
+    <div class="rep-glance"><span class="eyebrow">${cv.ex ? "Example" : "Coverage mapped"}</span><div class="ma-sum-t">${cvWhy()}</div>
+      ${bench !== null && !cv.ex ? `<p class="bench-line">Typical for a teen social app like the built-in example: ${bench}% coverage</p>` : ""}</div>
     <div class="cvr">
       <div class="card cvr-radar"><div class="cvr-rh"><b>Risk against coverage</b>${cvLegend(cv)}</div>${cvRadar(cv, true)}</div>
     </div>
     <div class="segs cvr-tabs" role="tablist" aria-label="Coverage detail">${tabs.map(([k, n]) => `<button type="button" role="tab" aria-selected="${cvTab === k}" class="${cvTab === k ? "on" : ""}" data-cvtab="${k}">${n}</button>`).join("")}</div>
     <div class="cvr-tab" role="tabpanel">${cvTab === "answers" ? `<div id="cv-est">${cvEstHTML()}</div><div id="cv-matrix">${cvMatrixHTML()}</div>` : cvTab === "source" ? `<div id="cv-src-wrap">${cvSourceHTML()}</div>` : cvGapsHTML()}</div>
     </details>
+    ${inAs && !cv.est && typeof journeyNextHTML === "function" ? nextStepsHTML(journeyNextHTML("coverage"), "Your next assessment step") : ""}
     <p class="note cvr-note">Your ratings stay in your browser. A self-assessment to guide planning, not an audit or legal advice. Coverage counts each layer equally; risk comes from the pre-mortem's scores.</p>
   </div>`;
 }
@@ -532,6 +519,7 @@ function bindCoverage(){
       case "unshare": { cv.shared = false; cvSave(); const msg = wsSaveTool("coverage", cv, cvTitle(cv)); renderCoverage(true); return flashIn($("#cv-toast"), msg); }
       case "download": { const md = cvMarkdown(cv); return offerFile(`ts-coverage-radar-${new Date().toISOString().slice(0, 10)}.md`, md, md, $("#cv-toast")); }
       case "tasks": return tkOpen("coverage");
+      case "allgaps": cvTab = "gaps"; return detailsShowPlan(renderCoverage);
       case "fillma": { const n = cvFillFromMaturity(); cvG = null; cvView = "table"; renderCoverage(true); window.scrollTo(0, 0); return flashIn($("#cv-toast"), `Filled ${n} answers from your maturity ratings. Adjust any that differ, then confirm`); }
       case "confirm": { cv.est = false; cvView = null; cvG = null; cvSave(); renderCoverage(true); window.scrollTo(0, 0); focusQuiet(view.querySelector("h1")); return flashIn($("#cv-toast"), "Coverage confirmed"); }
       case "save": { const msg = wsSaveTool("coverage", cv, cvTitle(cv)); renderCoverage(true); return flashIn($("#cv-toast"), msg); }

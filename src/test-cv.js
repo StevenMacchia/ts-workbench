@@ -13,7 +13,8 @@ const body = function(){
   cv = {src:null, ex:false, r:{}}; renderCoverage(); let h = view.innerHTML;
   if(bad(h)) throw new Error("blank intro has bad values: " + where(h));
   eq(/Do your defenses keep up with your risk\?/.test(h) && /data-cvg="start"/.test(h) && /data-cvg="table"/.test(h), true, "guided intro, with the table as an option");
-  eq(/Coverage only/.test(h) && /Run a pre-mortem first/.test(h) && /href="#tools"/.test(h), true, "coverage only, on its own, back to All tools");
+  eq(/Run a pre-mortem first/.test(h) && /href="#tools"/.test(h), true, "coverage only (the pre-mortem link says so), on its own, back to All tools");
+  eq(/class="gd-w gd-intro gd-one"/.test(h) && /<span class="gd-time">About 5 minutes<\/span>/.test(h) && !/gd-facts|gd-preview/.test(h), true, "one short start screen: Start with the time beside it, no facts row or faded preview");
   cvView = "table"; renderCoverage(); h = view.innerHTML; if(bad(h)) throw new Error("blank table has bad values: " + where(h));
   eq((h.match(/class="cv-mr"/g) || []).length, 8, "one matrix row per harm area"); eq((h.match(/role="radio"/g) || []).length, 8 * 5 * 4, "four levels per cell");
   eq(cvRisk(cv), null, "no risk without a source"); eq(/No risk yet: coverage only/.test(h) && /Start a pre-mortem/.test(h) && /Switch to guided/.test(h), true, "invites a pre-mortem");
@@ -68,7 +69,7 @@ const body = function(){
   eq([cv.r.fraud.policy, cv.r.fraud.detect, cv.r.fraud.enforce, cv.r.fraud.appeal, cv.r.fraud.measure].join(","), "2,1,3,0,3", "maps maturity levels onto layers");
   eq(JOURNEY.find(s => s.k === "coverage").done(), false, "estimates don't complete the step"); eq(rcParts().find(p => p.k === "coverage").score, null, "estimates aren't graded");
   renderCoverage(); eq(/Confirm coverage/.test(view.innerHTML) && !/Next in your program review/.test(view.innerHTML), true, "asks to confirm before the hand-off");
-  cv.est = false; eq(JOURNEY.find(s => s.k === "coverage").done(), true, "confirmed coverage completes the step"); renderCoverage(); eq(/Back to your assessment/.test(view.innerHTML), true, "back to the assessment after confirming");
+  cv.est = false; eq(JOURNEY.find(s => s.k === "coverage").done(), true, "confirmed coverage completes the step"); renderCoverage(); eq(/class="ev-details ev-next"[\s\S]*(Next in your program review|Program review complete)/.test(view.innerHTML), true, "the hand-off to the assessment's next step, folded under Details, after confirming");
   out.push("start from maturity: fills unrated cells, maps levels onto layers, counts only once confirmed");
   // harm areas that don't apply: kept in the company profile, left out of the radar and every grade
   cvView = "table"; renderCoverage(); eq((view.innerHTML.match(/data-cvoff="/g) || []).length, 8, "each harm area has a trash can");

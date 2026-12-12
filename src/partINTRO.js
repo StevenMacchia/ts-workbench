@@ -325,7 +325,7 @@ function walkOpen(route, onStart){
 // names the tool, says how long it takes and offers the finished example. The card in front of it made two starts that
 // disagreed on the time, so on these routes the card steps aside and the tool's own screen is the one start. The
 // walkthrough stays one click away under "How this works".
-const INTRO_OWN_START = ["premortem", "coppa", "dsa", "grooming", "reporting", "postmortem", "policy", "vendors", "notice", "appeal", "transparency"];
+const INTRO_OWN_START = ["premortem", "coppa", "dsa", "grooming", "reporting", "postmortem", "policy", "vendors", "notice", "appeal", "transparency", "maturity", "coverage"];
 const introOwnStart = route => { if(!INTRO_OWN_START.includes(route)) return false; if(!introSeen(route)) introMark(route); return true; };
 // orig is the tool's real render function; wrapping it keeps every existing call site (ROUTES, gdRender
 // splices, "Start over" buttons, re-renders mid-flow) working exactly as before, once the card has been seen.

@@ -531,20 +531,26 @@ function pxSpec(){
 }
 
 /* ---------- the report ---------- */
+// The top of the report: the score, one verdict sentence on the response with the grade. The incident's facts, the
+// grade note, phrases to soften and the counts sit at the top of Details (pxGlanceHTML).
+const pxVerdictShort = s => `The response scores ${s.score} out of 100: ${PX_PHRASE[s.grade]}.`;
 function pxVerdictHTML(d, s, acts, toast){
-  const tone = s.grade === "A" || s.grade === "B" ? "good" : s.grade === "C" ? "high" : "crit", gp = s.gaps, fails = pxFailures(d);
-  const layersHit = PX_LAYERS.filter(L => fails.some(f => f.layer === L[0])).length, pr = pxLivePromises(d).length;
-  const blame = pxBlameAll(d);
+  const tone = s.grade === "A" || s.grade === "B" ? "good" : s.grade === "C" ? "high" : "crit";
   return `<div class="card pol-sum tr-sum"><div class="tr-ring px-ring ${tone}"><b>${s.score}</b><span>of 100</span></div>
-    <div><span class="eyebrow">${esc([d.sev ? "Severity " + d.sev : "Severity not set", CATS[d.area] || "Kind of harm not set", pxDay(pxDateOf(d)) || "Date not recorded"].join(" · "))}</span>
-      <div class="verdict-row" aria-live="polite"><h2 class="pol-verdict">${esc(pxVerdict(d, s))}</h2>${gradeBadge(s.score, "The response, scored out of 100. Never the incident.")}</div>
+    <div><div class="verdict-row" aria-live="polite"><h2 class="pol-verdict">${esc(pxVerdictShort(s))}</h2>${gradeBadge(s.score, "The response, scored out of 100. Never the incident.")}</div>
+      ${toast ? `<span class="toast" id="px-toast" role="status" aria-live="polite"></span>` : ""}</div></div>`;
+}
+function pxGlanceHTML(d, s, acts){
+  const gp = s.gaps, fails = pxFailures(d), layersHit = PX_LAYERS.filter(L => fails.some(f => f.layer === L[0])).length, pr = pxLivePromises(d).length, blame = pxBlameAll(d);
+  return `<div class="rep-glance"><span class="eyebrow">${esc([d.sev ? "Severity " + d.sev : "Severity not set", CATS[d.area] || "Kind of harm not set", pxDay(pxDateOf(d)) || "Date not recorded"].join(" · "))}</span><p class="note">${esc(pxVerdict(d, s))}</p>
       <p class="note px-gnote">The grade is for the response, not the incident. A severity 1 incident handled well beats a severity 3 incident nobody led.</p>
       ${blame.length ? `<p class="note">${blame.length} phrase${blame.length === 1 ? "" : "s"} to soften before sharing: ${blame.map(b => "'" + esc(b) + "'").join(", ")}. Say what the system did, not what a person didn't.</p>` : ""}
       <div class="cp-kpis"><span class="pill">${acts.length} action${acts.length === 1 ? "" : "s"}</span><span class="pill ${fails.length ? "high" : "good"}">${fails.length} failure${fails.length === 1 ? "" : "s"} across ${layersHit} layer${layersHit === 1 ? "" : "s"}</span><span class="pill">${pr} promise${pr === 1 ? "" : "s"}</span>${gp.signalToDeclared !== null ? `<span class="pill ${gp.signalToDeclared > 240 ? "high" : "good"}">Signal to declared: ${pxMinsWords(gp.signalToDeclared)}</span>` : ""}</div>
-      ${toast ? `<span class="toast" id="px-toast" role="status" aria-live="polite"></span>` : ""}</div></div>`;
+    </div>`;
 }
+// Two lines per action: the change, then who owns it and when it is due
 function pxActionsListHTML(acts){
-  return acts.length ? `<ol class="pk-list gd-vacts">${acts.map(a => `<li><b class="px-aw">${esc(a.w.trim().replace(/\.$/, ""))}.</b> <span class="px-am">${esc(pxOwnerName(a.owner) || "No owner yet")} · due ${esc(pxDay(a.by) || "no date set")}</span></li>`).join("")}</ol>` : "";
+  return verdictActionsHTML(acts.map(a => ({t:a.w.trim().replace(/\.$/, ""), meta:`${pxOwnerName(a.owner) || "No owner yet"} · due ${pxDay(a.by) || "no date set"}`})));
 }
 // The finished example under the intro: swap it in, draw, put the visitor's own answers back. No saving, no events.
 function pxPreviewHTML(){
@@ -596,7 +602,8 @@ function pxReportHTML(d, s, acts){
     ${pxVerdictHTML(d, s, acts, true)}
     ${pxActionsListHTML(acts)}
     ${chapterLinkHTML("postmortem")}
-    <details class="ev-details"><summary>Details <span class="note">The document, timeline, layers, duties and promises</span></summary>
+    <details class="ev-details"${detailsOpenAttr()}><summary>Details <span class="note">The incident, the document, timeline, layers, duties and promises</span></summary>
+    ${pxGlanceHTML(d, s, acts)}
     <div class="card pol-tabs"><div class="card-h"><div class="px-tabs" role="tablist" aria-label="Report sections">${tabs.map(([k, n]) => `<button type="button" role="tab" id="px-tab-${k}" data-pxtab="${k}" aria-selected="${tab === k}" aria-controls="px-pan-${k}" tabindex="${tab === k ? 0 : -1}">${n}</button>`).join("")}</div></div>
       <div class="card-b">${tabs.map(([k]) => `<div role="tabpanel" id="px-pan-${k}" data-pxpan="${k}" aria-labelledby="px-tab-${k}" tabindex="0" ${tab === k ? "" : "hidden"}>${pxTabHTML(d, s, k)}</div>`).join("")}</div></div>
     </details>

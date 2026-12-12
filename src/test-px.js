@@ -165,7 +165,9 @@ const body = async function(){
 
   /* ---------- 7. the report: verdict first, real tabs, plain labels ---------- */
   px = Object.assign(PX_BLANK(), clone(PX_EXAMPLE), {ex:false}); renderPostmortem(); h = view.innerHTML;
-  eq(h.indexOf("pol-verdict") < h.indexOf('class="pk-list') && h.indexOf('class="pk-list') < h.indexOf("ev-details"), true, "the verdict, then the three actions, then Details");
+  eq(h.indexOf("pol-verdict") < h.indexOf('class="firstlist vacts') && h.indexOf('class="firstlist vacts') < h.indexOf("ev-details"), true, "the verdict, then the three actions, then Details");
+  { const top = h.slice(0, h.indexOf("ev-details")); eq(/class="eyebrow"|cp-kpis|px-gnote|vact-why/.test(top), false, "above Details: only the verdict and the actions (facts, counts and notes are inside Details)");
+    eq((top.match(/<li>/g) || []).length, 3, "three action rows"); eq(/<span class="vact-meta">[^<]+ · due /.test(top), true, "each row: the change, then owner · due date"); }
   eq(/role="tablist"/.test(h) && (h.match(/role="tab"/g) || []).length === 6 && (h.match(/role="tabpanel"/g) || []).length === 6, true, "six real tabs and six panels");
   eq((h.match(/data-pxpan="[a-z]+"[^>]*hidden/g) || []).length, 5, "only one panel shows at a time"); eq(/id="px-tab-doc"[^>]*aria-selected="true"/.test(h), true, "the Document tab is the default");
   eq(/data-pxdoc="legal" hidden/.test(h) && /data-pxdoc="team" >/.test(h.replace("data-pxdoc=\"team\" ", "data-pxdoc=\"team\" ")), true, "both versions are there, the team one shows");

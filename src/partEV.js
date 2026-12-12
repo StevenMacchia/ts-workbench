@@ -358,12 +358,18 @@ function renderEval(){
   const m = n && ev.preds ? evMetrics(ev, ev.preds) : null, fresh = !ev.policy && !ev.cases.length && !ev.preds && !media;
   const steps = evSteps(media, n, m);
   view.innerHTML = head("Classifier eval", "Paste the rule and some cases, get labels from a classifier, and see what it gets wrong.", "Measure",
-      `<span class="ev-pw-head">${poweredBy(evPowered())}</span><span class="toast" id="ev-toast" aria-live="polite"></span>${fresh ? "" : `<button type="button" class="btn sm" data-ev="reset">Start over</button>`}<button type="button" class="btn sm${m ? "" : " ev-nores"}" data-ev="save"><svg><use href="#i-save"/></svg><span>${wsSaveLabel("eval", ev)}</span></button>${m ? `<button type="button" class="btn sm primary" data-ev="dl"><svg><use href="#i-download"/></svg>Download</button><button type="button" class="btn sm" data-ev="sharelink">Copy link</button>` : ""}`)
+      // The house header row: Download once there are results, and the More menu with the rest
+      `<span class="ev-pw-head">${poweredBy(evPowered())}</span>` + reportHeaderActions({
+        download:m ? {attrs:'data-ev="dl"', label:DOWNLOAD_LABEL, icon:"download"} : null,
+        share:m ? {attrs:'data-ev="sharelink"', label:COPY_LINK_LABEL} : null,
+        save:{attrs:'data-ev="save"', label:wsSaveLabel("eval", ev), icon:"save"},
+        reset:fresh ? null : {attrs:'data-ev="reset"', label:START_OVER_LABEL}
+      }, `<span class="toast" id="ev-toast" aria-live="polite"></span>`))
     + `<div class="ev-root cp-root">
     <div class="ev-top"><div class="segs ev-kind" role="group" aria-label="What the classifier looks at"><button type="button" data-evkind="text" aria-pressed="${!media}">Text</button><button type="button" data-evkind="media" aria-pressed="${media}">Images &amp; video</button></div>
       <ol class="ev-steps" aria-label="Steps">${steps.map((s, i) => `<li class="${s.st}"><button type="button" data-evjump="${s.id}" aria-current="${s.st === "now" ? "step" : "false"}"><span class="ev-stn" aria-hidden="true">${s.st === "done" ? "✓" : i + 1}</span>${s.n}<span class="visually-hidden">: ${s.st === "done" ? "done" : s.st === "now" ? "current step" : "not yet"}</span></button></li>`).join("")}</ol></div>
     ${fresh ? evHeroHTML() : ""}
-    ${ev.ex && !media ? `<div class="banner ev-ex"><span><strong>This is the example:</strong> a harassment rule as many platforms write it, and 24 comments of the kinds classifiers get wrong.${m && ev.mode === "policy" ? " The labels came from Claude prompted with the rule alone: a simulated run, graded by Claude against the rule, so the shape is real and the numbers are illustrative. It gets the easy cases and fails the ones that matter." : ""} Change the right answers, add cases, or start over (top right) with your own rule.</span></div>` : ""}
+    ${ev.ex && !media ? `<div class="banner ev-ex"><span><strong>This is the example:</strong> a harassment rule as many platforms write it, and 24 comments of the kinds classifiers get wrong.${m && ev.mode === "policy" ? " The labels came from Claude prompted with the rule alone: a simulated run, graded by Claude against the rule, so the shape is real and the numbers are illustrative. It gets the easy cases and fails the ones that matter." : ""} Change the right answers, add cases, or start over with your own rule from the ⋯ menu.</span></div>` : ""}
     ${media ? evMediaHTML(steps[0]) : evStepHTML(steps[0], 0, evStep1HTML(n)) + evStepHTML(steps[1], 1, evStep2HTML(n))}
     ${evStepHTML(steps[steps.length - 1], steps.length - 1, m ? evResultsHTML(m, media) : evWaitHTML(media))}
     ${m && !media && typeof evLoopHTML === "function" ? evLoopHTML() : ""}

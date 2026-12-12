@@ -61,7 +61,7 @@ const body = async function(){
     if(bad(h)) throw new Error(route + ": the report draws a bad value");
     captured.length = 0;
     // on a report with the shared header, the Copy link pressed below is the one inside the More menu
-    if(/id="rh-menu"/.test(h) && !T.act) eq(/<button type="button" role="menuitem" data-[a-z]+="sharelink"/.test(h) && !/<button type="button" class="btn sm" data-[a-z]+="sharelink"/.test(h), true, route + ": Copy link sits in the More menu");
+    if(/id="rh-menu"/.test(h) && !T.act) eq(/<button type="button" role="menuitem" (data-[a-z]+="sharelink"|id="[a-z-]*sharelink")/.test(h) && !/<button type="button" class="btn[^"]*" (data-[a-z]+="sharelink"|id="[a-z-]*sharelink")/.test(h), true, route + ": Copy link sits in the More menu");
     try{ if(T.act) T.act(); else press(h); }catch(e){ throw new Error(route + ": Copy link threw " + e.message); }
     eq(captured.length, 1, route + ": Copy link builds exactly one link");
     const c = captured[0]; eq(c.route, route, route + ": the link is for its own route");

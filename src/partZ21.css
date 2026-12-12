@@ -46,8 +46,8 @@
 .starthere .verdict-row{gap:14px;flex-wrap:nowrap;align-items:center}
 .starthere .verdict-row .lead{margin:0;font-size:17px;line-height:1.5}
 .starthere .verdict-row .grade{flex:none;margin:0}
-.pm-details > .card,.pm-details > .pm-sum,.pm-next > .card{margin-top:14px}
-.ev-details.pm-next{border-top:0;padding-top:0;margin-top:0}
+.pm-details > .card,.pm-details > .pm-sum,.ev-next > .card{margin-top:14px}
+.ev-details.ev-next{border-top:0;padding-top:0;margin-top:0}
 .pm-answers h3{font-size:16px}
 .pm-sum .note,.pm-sum .bench-line{margin:0}
 
@@ -56,14 +56,26 @@
 .rep-glance .note,.rep-glance .bench-line{margin:0}
 .rep-glance .eyebrow{display:block}
 
+/* round 2: maturity, coverage and vendors take the readiness reports' summary card (ring, verdict, grade) */
+.ma-ring{border-color:color-mix(in oklab, var(--t-ma) 35%, var(--sunk))}
+.cv-ring{border-color:color-mix(in oklab, var(--t-cv) 35%, var(--sunk))}
+.cv-ring.crit{border-color:color-mix(in oklab, var(--crit) 35%, var(--sunk))}
+.cv-ring.high{border-color:color-mix(in oklab, var(--high) 40%, var(--sunk))}
+.cv-ring.good{border-color:color-mix(in oklab, var(--good) 40%, var(--sunk))}
+.vd-ring{border-color:color-mix(in oklab, var(--t-vd) 35%, var(--sunk))}
+.cv-ring b,.vd-ring b,.ma-ring b{color:var(--ink)}
+.ma-top,.cv-report > .pol-sum,.vd-report > .pol-sum{margin-bottom:14px}
+.vd-rank{margin-top:14px;max-width:620px}
+.ev-details > .ma-band{margin-top:14px}
+
 @media (max-width:640px){
   .pagehead .headmeta:has(.rh-more){flex-wrap:wrap;row-gap:6px}
   .starthere .card-b{padding:18px 16px}
   .starthere .verdict-row{flex-wrap:wrap}
   .starthere .verdict-row .lead{font-size:16px}
   .gd-one .gd-a{flex-direction:column;align-items:stretch}
-  .cp-report .pol-sum.tr-sum{grid-template-columns:minmax(0,1fr);gap:8px}
-  .cp-report .tr-sum .pol-verdict{font-size:19px}
-  .cp-report .tr-sum .verdict-row .grade{margin-left:0}
+  .cp-report .pol-sum.tr-sum,.ma-top.tr-sum,.cv-report > .pol-sum.tr-sum,.vd-report > .pol-sum.tr-sum,.tr-report > .pol-sum.tr-sum,.px-report > .pol-sum.tr-sum{grid-template-columns:minmax(0,1fr);gap:8px}
+  .cp-report .tr-sum .pol-verdict,.ma-top .pol-verdict,.cv-report .tr-sum .pol-verdict,.vd-report .tr-sum .pol-verdict,.tr-report > .tr-sum .pol-verdict{font-size:19px}
+  .cp-report .tr-sum .verdict-row .grade,.ma-top .verdict-row .grade,.cv-report .tr-sum .verdict-row .grade,.vd-report .tr-sum .verdict-row .grade,.tr-report > .tr-sum .verdict-row .grade{margin-left:0}
   .gd-one .gd-time{text-align:center}
 }
