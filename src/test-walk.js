@@ -56,14 +56,12 @@ const body = async function(){
   eq((h.match(/class="ov-tool"/g) || []).length + (h.match(/class="ov-aic /g) || []).length, TOOL_ROUTES.length - (typeof RT_AREAS === "undefined" ? 1 : 0), "All tools: one card per tool in TOOL_ROUTES (the Red team studio card needs partRT.js, which this harness does not load)");
   out.push(`counts: ${TOOL_ROUTES.length} tools from one list (About, README and home page read it), ${SCENARIOS.length} scenarios in ${ttVersionCount()} versions, stale 'Next:' line removed`);
 
-  pm = fromPreset("teen_social"); pm.stage = "start"; pm.example = false; pm.qi = 0;
-  eq(startScreen().includes(`${QS.length} questions`), true, "start screen: the question count is QS.length");
   fresh(); const c0 = crumb();
   eq(c0[1], QS.length, "stepper on a blank assessment: 1 of every question in the list (was 11 before a type was picked)");
   click({set:"type", v:"marketplace"}); const c1 = crumb();
   eq(c1[1], c0[1], "stepper after picking a type reads the same list: " + c0 + " then " + c1);
   eq(JSON.stringify(PAGE_TOURS.premortem[0]).includes(`${QS.length} plain-language questions`), true, "help tour: the question count is QS.length");
-  out.push(`question count: start screen, stepper (before and after picking a type) and help tour all say ${QS.length}`);
+  out.push(`question count: stepper (before and after picking a type) and help tour both say ${QS.length}`);
 
   /* ---------- B2. the keyboard on the questions ---------- */
   // a number key on question 1 picks an answer (it used to bounce back to the purpose card)
@@ -85,13 +83,13 @@ const body = async function(){
   eq(crumb()[0], 3, "Enter does not skip the under-18 question");
   eq(els["#pm-toast"].textContent.includes("Pick an answer"), true, "Enter says why it waits");
   eq(pm.youth, "", "and nothing was recorded");
-  eq(/Enter waits for an answer here/.test(view.innerHTML), true, "the hint under the question says so");
-  eq(/Skip for now/.test(view.innerHTML), true, "Skip for now stays visible as a button");
-  click({next:"1"}); eq(crumb()[0], 4, "the Skip for now button still skips, on purpose");
+  eq(/<button type="button" class="btn primary" data-next="1" disabled>/.test(view.innerHTML), true, "Next waits for an answer here");
+  eq(/data-skip="1">Skip<\/button>/.test(view.innerHTML), true, "a quiet Skip link sits beside it");
+  click({next:"1", skip:"1"}); eq(crumb()[0], 4, "the Skip link still skips, on purpose");
   fresh(); click({set:"type", v:"marketplace"}); key("Enter"); key("Enter");
   key("3"); eq(pm.youth, "adult_self", "a number key answers it");
   key("Enter"); eq(crumb()[0], 4, "and then Enter continues");
-  out.push("keyboard: a number key on question 1 picks an option and never returns to the intro card; Enter waits on the under-18 question while the Skip button still skips; a number key answers it");
+  out.push("keyboard: a number key on question 1 picks an option and never returns to the intro card; Enter and Next wait on the under-18 question while the Skip link still skips; a number key answers it");
 
   /* ---------- B1. no grade, no 'severe', until the under-18 question is answered ---------- */
   const market = Object.assign(blankPM(), JSON.parse(JSON.stringify(PRESETS.marketplace)), {youth:"", name:"Resale", stage:"report"}); QS.forEach(q => { market.answered[q.k] = true; }); market.answered.youth = false;
@@ -104,7 +102,7 @@ const body = async function(){
   eq(/class="grade/.test(h), false, "verdict: no letter grade");
   eq(/severe risk exposure/i.test(h), false, "verdict: no 'severe' exposure on the strength of child-safety risks");
   eq(h.includes('data-goq="youth"'), true, "verdict: a button goes to the question");
-  eq(/bench-line/.test(h), false, "verdict: no benchmark line while ungraded");
+  eq(/bench-line/.test(h + pmSummaryHTML(r)), false, "verdict: no benchmark line while ungraded");
   eq(reportMarkdown(r).includes("not graded yet"), true, "markdown export says it is not graded");
   const r2 = assess(Object.assign({}, market, {youth:"adult_self"}));
   eq(r2.youthPending, false, "answering rates them");
@@ -120,10 +118,10 @@ const body = async function(){
   pm = Object.assign({}, market, {youth:"adult_self"}); r = assess(pm);
   const first = r.safeguards.filter(s => !pm.done[s.id]).sort((a, b) => (sgOwn(b, pm.type) && b.rank >= 2 ? 1 : 0) - (sgOwn(a, pm.type) && a.rank >= 2 ? 1 : 0) || b.rank - a.rank)[0];
   h = startHere(r);
-  const firstTitle = (h.match(/class="firstlist"><li>[\s\S]*?class="t">([\s\S]*?)<\/span>/) || [])[1] || "";
+  const firstTitle = (h.match(/class="firstlist vacts"><li>[\s\S]*?class="t">([\s\S]*?)<\/span>/) || [])[1] || "";
   eq(sgOwn(first, "marketplace"), true, "the lead action protects against a marketplace's own harms (fraud, prohibited goods, integrity)");
   eq(/law-enforcement request process/i.test(firstTitle), false, "the law-enforcement request process no longer leads for a marketplace");
-  eq(/Ordered by the harms most common for marketplace or e-commerce, ahead of the actions every platform needs/.test(h), true, "and the list says how it is ordered");
+  eq(/ordered by the harms most common for marketplace or e-commerce, ahead of the actions every platform needs/.test(pmSummaryHTML(r)), true, "and Details says how the list is ordered");
   const topCatsOf = s => (s.cats || []).join();
   eq(r.safeguards.filter(s => sgOwn(s, "marketplace")).length > 0 && (first.cats || []).some(c => TYPE_CATS.marketplace.includes(c)), true, "the lead action covers a risk in " + TYPE_CATS.marketplace.join("/") + ": " + topCatsOf(first));
   Object.keys(PLATFORMS.reduce((a, p) => (a[p.k] = 1, a), {})).forEach(k => eq(Array.isArray(TYPE_CATS[k]) && TYPE_CATS[k].length >= 2 && TYPE_CATS[k].every(c => !!CATS[c]), true, "every product type has own harm areas: " + k));
@@ -132,12 +130,12 @@ const body = async function(){
   out.push(`ordering: a marketplace's first action is "${txt(firstTitle).slice(0, 70)}...", from its own harm areas (${TYPE_CATS.marketplace.join(", ")}), before the universal block; all ${PLATFORMS.length} product types have harm areas`);
 
   /* ---------- B4. the benchmark names the reader's own kind of product ---------- */
-  pm = Object.assign({}, market, {youth:"adult_self"}); h = startHere(assess(pm));
+  pm = Object.assign({}, market, {youth:"adult_self"}); h = pmSummaryHTML(assess(pm));
   const mb = pmBench(pm); eq(mb && mb.label, "growing marketplace", "benchmark label");
   eq(h.includes(`Typical for a growing marketplace like the built-in example: ${mb.band} risk exposure`), true, "the line reads Typical for a growing marketplace");
   eq(/teen social app/.test(h), false, "and no longer says teen social app");
   pm = Object.assign({}, market, {type:"workplace", youth:"adult_verified"}); eq(pmBench(pm), null, "no matching example: no benchmark");
-  eq(/bench-line/.test(startHere(assess(pm))), false, "no matching example: the line is left out");
+  eq(/bench-line/.test(pmSummaryHTML(assess(pm))), false, "no matching example: the line is left out");
   pm = Object.assign({}, market, {type:"social", youth:"adult_verified"}); eq(pmBench(pm), null, "an adults-only social network is not benchmarked against a teen social app");
   pm = Object.assign({}, market, {type:"social", youth:"teens"}); eq(pmBench(pm).label, "growing teen social app", "a teen social app is");
   pm = Object.assign({}, market, {type:"gaming", youth:"kids"}); eq(pmBench(pm).label, "early-stage kids' game", "stage comes from the matching example");
@@ -153,7 +151,7 @@ const body = async function(){
   /* ---------- B6. multi-select answers ---------- */
   fresh(); click({set:"type", v:"marketplace"});
   eq(pm.money.join(), "p2p,payouts", "a marketplace starts with the typical money flows pre-selected");
-  for(let i = 0; i < 20 && !/Does money change hands/.test(view.innerHTML); i++){ if(/Could anyone under 18/.test(view.innerHTML)) key("3"); key("Enter"); } // answer the under-18 question on the way
+  for(let i = 0; i < 20 && !/Does money change hands/.test(view.innerHTML); i++){ if(/Could anyone under 18/.test(view.innerHTML)) key("3"); if(/data-next="1" disabled/.test(view.innerHTML)) click({next:"1", skip:"1"}); else key("Enter"); } // answer the under-18 question on the way, Skip the rest
   eq(/Does money change hands/.test(view.innerHTML), true, "reached the money question");
   if(!/Pre-selected for marketplace or e-commerce/.test(view.innerHTML)) throw new Error("note: " + (view.innerHTML.match(/gd-multi-n[^<]*</) || ["none"])[0] + " money=" + pm.money);
   eq(/Pre-selected for marketplace or e-commerce/.test(view.innerHTML), true, "the question says its options are pre-selected, and that keys switch them");
@@ -178,7 +176,7 @@ const body = async function(){
   // question, the Start over click as the page delivers it, then a number key. The question must advance, the card stay away.
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   view.querySelector = s => (s === ".gd-s-q" && /gd-s-q/.test(view.innerHTML)) ? {} : null; view.contains = () => true;
-  const toChoice = () => { for(let i = 0; i < 12; i++){ const p = gdPos(gdCur.k), s = gdLive(gdCur)[p.i]; if(s.kind === "single" || s.kind === "multi") return s; if(s.kind === "text" && !s.opt) s.set("Test"); gdGo(gdCur, "next"); } throw new Error("no choice question found"); };
+  const toChoice = () => { for(let i = 0; i < 12; i++){ const p = gdPos(gdCur.k), s = gdLive(gdCur)[p.i]; if(s.kind === "single" || s.kind === "multi") return s; if(s.kind === "text" && !s.opt) s.set("Test"); gdGo(gdCur, gdCanNext(s) ? "next" : "skip"); } throw new Error("no choice question found"); };
   const GD = (route, setup, selector) => ({route, selector, setup, first: () => { gdGo(gdCur, "start"); toChoice(); return () => { const p = gdPos(gdCur.k); return p.scr + p.i; }; }});
   const tools = [
     GD("coppa", () => { cp = CP_BLANK(); cpView = null; gdReset("coppa"); renderCoppa(); }, '[data-cp="reset"]'),

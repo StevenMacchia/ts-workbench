@@ -401,8 +401,9 @@ function renderReporting(){
           reset:{attrs:'data-cr="reset"', label:START_OVER_LABEL},
           save:{attrs:'data-cr="save"', label:wsSaveLabel("reporting", cr), icon:"save"},
           download:{attrs:'data-cr="memo"', label:"Memo for Legal", icon:"download"},
-          tracker:s.gaps.length ? {attrs:'data-cr="tasks"', label:SEND_TRACKER_LABEL, icon:"send"} : null
-        }, `<button type="button" class="btn sm" data-cr="sharelink">${COPY_LINK_LABEL}</button>`))
+          tracker:s.gaps.length ? {attrs:'data-cr="tasks"', label:SEND_TRACKER_LABEL, icon:"send"} : null,
+          share:{attrs:'data-cr="sharelink"', label:COPY_LINK_LABEL}
+        }))
     : head("Child-safety reporting", "Find out which reporting duties apply to you when you find child sexual abuse material or an adult enticing a child, where you'd fall short in the first hour, and get the procedure, the policies and a memo for Legal, ready to edit.", "Build safely",
         `<span class="toast" id="cr-toast" role="status" aria-live="polite"></span><button type="button" class="btn sm" data-cr="example">${SEE_EXAMPLE_LABEL}</button>${x.any ? `<button type="button" class="btn sm" data-cr="reset">${START_OVER_LABEL}</button>` : ""}${typeof loopSource === "function" && loopSource() ? `<button type="button" class="btn sm" data-cr="frompm">Start from your pre-mortem</button>` : ""}`))
     + `<div class="cp-root cr-root">${report ? crReportHTML(x, ap, s) : crSetupHTML(x, ap, s)}</div>`;
@@ -432,20 +433,21 @@ function crSetupHTML(x, ap, s){
 function crReportHTML(x, ap, s){
   const tab = ["plan", "duties", "drafts", "reqs"].includes(cr.tab) ? cr.tab : "plan", tone = s.crit ? "crit" : s.pct >= 80 ? "good" : "high";
   const sentence = `${esc(ap.h)}. ${s.pct}% ready${s.crit ? `, with ${s.crit} critical gap${s.crit === 1 ? "" : "s"}` : s.total ? ", no critical gaps" : ""}.`;
-  const actions = s.gaps.slice(0, 3).map(r => ({t:r.t, sub:r.fix}));
+  const actions = s.gaps.slice(0, 3).map(r => ({t:r.t, sub:r.fix, meta:[CR_OWNERS[r.o], r.cite].filter(Boolean).join(" · ")}));
   const bench = crBenchPct(), duties = crDuties(cr, x);
   return `<div class="pol-report cp-report cr-report">
     ${cr.shared ? shareBannerHTML('data-cr="unshare"') : ""}
     ${cr.ex ? `<div class="banner"><span><strong>This is an example:</strong> Pixelry, a photo and short-video app with US, UK and EU users, registered and partway through the procedure. Start over to check your own service.</span><button type="button" class="btn sm" data-cr="reset">Start over</button></div>` : ""}
     <div class="card pol-sum tr-sum"><div class="tr-ring cp-ring ${tone}"><b>${s.pct}%</b><span>ready</span></div>
-      <div><span class="eyebrow">${esc((cr.regions || []).map(r => crLabel(CR_REGIONS, r)).join(" · "))}</span><div class="verdict-row" aria-live="polite"><h2 class="pol-verdict">${sentence}</h2>${gradeBadge(s.pct, "Share of applicable requirements in place")}</div><p class="note">${esc(ap.t)}</p>
-      ${cr.cases === "none" && s.crit ? `<p class="note"><b>You haven't had a case yet.</b> The first one arrives at night, and the critical gaps above are what it will find.</p>` : ""}
-      ${bench !== null && !cr.ex ? `<p class="bench-line">Typical for a growing app with US and EU users, like the built-in example: ${bench}% ready</p>` : ""}
-        <div class="cp-kpis"><span class="pill ${s.crit ? "crit" : "good"}">${s.crit} critical gap${s.crit === 1 ? "" : "s"}</span><span class="pill">${s.met} of ${s.total} requirements in place</span><span class="pill">${duties.length} market${duties.length === 1 ? "" : "s"} with duties</span></div>
+      <div><div class="verdict-row" aria-live="polite"><h2 class="pol-verdict">${sentence}</h2>${gradeBadge(s.pct, "Share of applicable requirements in place")}</div>
         <span class="toast" id="cr-toast" role="status" aria-live="polite"></span></div></div>
-    ${actions.length ? `<ol class="pk-list gd-vacts">${actions.map(a => `<li><b>${esc(a.t)}.</b> ${esc(a.sub)}</li>`).join("")}</ol>` : ""}
+    ${verdictActionsHTML(actions.map(a => ({t:vactShort(a.t, 22), why:vactShort(a.sub, 16), meta:a.meta || ""})), s.gaps && s.gaps.length > 3 ? {n:s.gaps.length, attrs:'data-cr="allplan"'} : null)}
     ${chapterLinkHTML("reporting")}
     <details class="ev-details"${detailsOpenAttr()}><summary>Details <span class="note">Your plan, duties by market, drafts and requirements</span></summary>
+    <div class="rep-glance"><span class="eyebrow">${esc((cr.regions || []).map(r => crLabel(CR_REGIONS, r)).join(" · "))}</span><p class="note">${esc(ap.t)}</p>
+      ${cr.cases === "none" && s.crit ? `<p class="note"><b>You haven't had a case yet.</b> The first one arrives at night, and the critical gaps above are what it will find.</p>` : ""}
+      ${bench !== null && !cr.ex ? `<p class="bench-line">Typical for a growing app with US and EU users, like the built-in example: ${bench}% ready</p>` : ""}
+        <div class="cp-kpis"><span class="pill ${s.crit ? "crit" : "good"}">${s.crit} critical gap${s.crit === 1 ? "" : "s"}</span><span class="pill">${s.met} of ${s.total} requirements in place</span><span class="pill">${duties.length} market${duties.length === 1 ? "" : "s"} with duties</span></div></div>
     <div class="card pol-tabs"><div class="card-h"><div class="segs" role="group" aria-label="Report sections">${[["plan", "Your plan", s.gaps.length], ["duties", "Duties by market", duties.length], ["drafts", "Drafts", CR_DRAFTS.length], ["reqs", "Requirements", s.total]].map(([k, nm, c]) => `<button type="button" data-crtab="${k}" aria-pressed="${tab === k}">${nm} <span class="mono" style="opacity:.6">${c}</span></button>`).join("")}</div></div>
       <div class="card-b">${tab === "duties" ? crDutiesHTML(duties) : tab === "drafts" ? crDraftsHTML() : tab === "reqs" ? crReqsHTML(s) : crPlanHTML(s)}</div></div>
     </details>
@@ -492,6 +494,7 @@ function tkFromReporting(){
 function crRerender(sel){ cr.ex = false; crSave(); const y = window.scrollY; renderReporting(); window.scrollTo(0, y); const el = sel && document.querySelector(sel); if(el) try{ el.focus({preventScroll:true}); }catch(e){ el.focus(); } }
 function crAct(a){
   switch(a){
+    case "allplan": cr.tab = "plan"; crSave(); return detailsShowPlan(renderReporting);
     case "example": cr = Object.assign(CR_BLANK(), JSON.parse(JSON.stringify(CR_EXAMPLE))); gdReset("reporting"); crView = null; store.set("ws:cur:reporting", null); crSave(); renderReporting(); window.scrollTo(0, 0); return gsay("Example loaded: Pixelry, with US, UK and EU users");
     case "frompm": { const src = loopSource(); if(!src) return; cr = Object.assign(CR_BLANK(), crFromPM(src)); gdReset("reporting"); crView = "page"; store.set("ws:cur:reporting", null); crSave(); renderReporting(); window.scrollTo(0, 0); return gsay("Filled in from " + src.name + ". Check each answer"); }
     case "fromorg": cr = Object.assign(CR_BLANK(), crFromOrg()); gdReset("reporting"); crView = null; store.set("ws:cur:reporting", null); crSave(); renderReporting(); gdGo(gdCur, "start"); return gsay("Markets filled in from your workspace profile");

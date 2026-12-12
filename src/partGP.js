@@ -539,8 +539,9 @@ function renderGrooming(){
           reset:{attrs:'data-gp="reset"', label:START_OVER_LABEL},
           save:{attrs:'data-gp="save"', label:wsSaveLabel("grooming", gp), icon:"save"},
           download:{attrs:'data-gp="brief"', label:"Product brief", icon:"download"},
-          tracker:s.gaps.length ? {attrs:'data-gp="tasks"', label:SEND_TRACKER_LABEL, icon:"send"} : null
-        }, `<button type="button" class="btn sm" data-gp="sharelink">${COPY_LINK_LABEL}</button>`))
+          tracker:s.gaps.length ? {attrs:'data-gp="tasks"', label:SEND_TRACKER_LABEL, icon:"send"} : null,
+          share:{attrs:'data-gp="sharelink"', label:COPY_LINK_LABEL}
+        }))
     : head("Grooming pathway review", "See how an adult could find, reach, bond with, isolate and exploit a child through the features of your product, and what's in the way at each step.", "Build safely",
         `<span class="toast" id="gp-toast" role="status" aria-live="polite"></span><button type="button" class="btn sm" data-gp="example">${SEE_EXAMPLE_LABEL}</button>${gp.youth ? `<button type="button" class="btn sm" data-gp="reset">${START_OVER_LABEL}</button>` : ""}${typeof loopSource === "function" && loopSource() ? `<button type="button" class="btn sm" data-gp="frompm">Start from your pre-mortem</button>` : ""}`))
     + `<div class="cp-root gp-root">${report ? gpReportHTML(x, s) : gpSetupHTML(x, s)}</div>`;
@@ -580,23 +581,24 @@ function gpStageStrip(s){
 function gpReportHTML(x, s){
   const tab = ["plan", "path", "drafts", "sg"].includes(gp.tab) ? gp.tab : "plan", tone = s.tone || (s.crit ? "crit" : "good");
   const sentence = `${esc(s.h)}. ${s.pct}% of the safeguards that apply are in place${s.crit ? `, with ${s.crit} critical gap${s.crit === 1 ? "" : "s"}` : s.total ? ", no critical gaps" : ""}.`;
-  const actions = s.gaps.slice(0, 3).map(r => ({t:r.t, sub:r.how})).concat(s.checks.slice(0, Math.max(0, 3 - s.gaps.length)).map(r => ({t:`Check that ${gpLow(r.t)} really works`, sub:r.chk})));
+  const actions = s.gaps.slice(0, 3).map(r => ({t:r.t, sub:r.how, meta:[GP_OWNERS[r.o], r.cite].filter(Boolean).join(" · ")})).concat(s.checks.slice(0, Math.max(0, 3 - s.gaps.length)).map(r => ({t:`Check that ${gpLow(r.t)} really works`, sub:r.chk})));
   const bench = gpBenchPct(), radar = gpRadar(), stale = gp.ex ? null : gpStale(gp);
   return `<div class="pol-report cp-report gp-report">
     ${gp.shared ? shareBannerHTML('data-gp="unshare"') : ""}
     ${gp.ex ? `<div class="banner"><span><strong>This is an example:</strong> Pixelry, a photo and short-video app for 13 to 25-year-olds, partway there. Start over to map your own product.</span><button type="button" class="btn sm" data-gp="reset">Start over</button></div>` : ""}
     ${stale ? `<div class="banner cp-ap high"><span><strong>${esc(stale)} changed after this review.</strong> A new feature can open a stage that was covered. Check the answers.</span><button type="button" class="btn sm" data-gp="edit">Edit answers</button></div>` : ""}
     <div class="card pol-sum tr-sum"><div class="tr-ring cp-ring ${tone}"><b>${s.pct}%</b><span>in place</span></div>
-      <div><span class="eyebrow">${esc(gpLabel(GP_YOUTH, gp.youth))}</span><div class="verdict-row" aria-live="polite"><h2 class="pol-verdict">${sentence}</h2>${gradeBadge(s.pct, "Share of applicable safeguards in place")}</div>
+      <div><div class="verdict-row" aria-live="polite"><h2 class="pol-verdict">${sentence}</h2>${gradeBadge(s.pct, "Share of applicable safeguards in place")}</div>
+        <span class="toast" id="gp-toast" role="status" aria-live="polite"></span></div></div>
+    ${gpStageStrip(s)}
+    ${verdictActionsHTML(actions.map(a => ({t:vactShort(a.t, 22), why:vactShort(a.sub, 16), meta:a.meta || ""})), s.gaps && s.gaps.length > 3 ? {n:s.gaps.length, attrs:'data-gp="allplan"'} : null)}
+    ${chapterLinkHTML("grooming")}
+    <details class="ev-details"${detailsOpenAttr()}><summary>Details <span class="note">Your plan, the pathway, drafts and every safeguard</span></summary>
+    <div class="rep-glance"><span class="eyebrow">${esc(gpLabel(GP_YOUTH, gp.youth))}</span>
       <p class="note">${s.first ? `The first open stage is <b>${esc(s.first.st.n.toLowerCase())}</b>: ${esc(gpLow(s.first.st.q))} Close it first; every later stage depends on it.` : "Contact that can't start can't escalate. Keep the defaults as features change."}${s.checks.length ? ` ${s.checks.length === 1 ? "One safeguard is" : s.checks.length + " safeguards are"} in place but assumed to work; a stage can't be covered on assumptions.` : ""}</p>
       ${radar ? `<p class="note gp-radar">Your <a href="#coverage">coverage radar</a> rates child safety at ${radar.cov}% coverage: ${esc(radar.layers.map(z => `${z.n.toLowerCase()} ${CV_LEVELS[z.lv].toLowerCase()}`).join(", "))}. The radar scores the layers of defence; this review scores the path.</p>` : (!gp.ex ? `<p class="note gp-radar"><a href="#coverage">Rate the child-safety row in your coverage radar</a> to see the layers of defence beside this path.</p>` : "")}
       ${bench !== null && !gp.ex ? `<p class="bench-line">Typical for a teen social app like the built-in example: ${bench}% in place</p>` : ""}
-        <div class="cp-kpis"><span class="pill ${s.crit ? "crit" : "good"}">${s.crit} critical gap${s.crit === 1 ? "" : "s"}</span><span class="pill">${s.met} of ${s.total} safeguards in place</span><span class="pill ${s.met && !s.evidenced ? "high" : ""}">${s.evidenced} of ${s.met} checked or measured</span><span class="pill">${s.stages.filter(z => z.status === "open").length} of ${s.stages.filter(z => z.status !== "none").length} stages open</span></div>
-        <span class="toast" id="gp-toast" role="status" aria-live="polite"></span></div></div>
-    ${gpStageStrip(s)}
-    ${actions.length ? `<ol class="pk-list gd-vacts">${actions.map(a => `<li><b>${esc(a.t)}.</b> ${esc(a.sub)}</li>`).join("")}</ol>` : ""}
-    ${chapterLinkHTML("grooming")}
-    <details class="ev-details"${detailsOpenAttr()}><summary>Details <span class="note">Your plan, the pathway, drafts and every safeguard</span></summary>
+        <div class="cp-kpis"><span class="pill ${s.crit ? "crit" : "good"}">${s.crit} critical gap${s.crit === 1 ? "" : "s"}</span><span class="pill">${s.met} of ${s.total} safeguards in place</span><span class="pill ${s.met && !s.evidenced ? "high" : ""}">${s.evidenced} of ${s.met} checked or measured</span><span class="pill">${s.stages.filter(z => z.status === "open").length} of ${s.stages.filter(z => z.status !== "none").length} stages open</span></div></div>
     <div class="card pol-tabs"><div class="card-h"><div class="segs" role="group" aria-label="Report sections">${[["plan", "Your plan", s.gaps.length], ["path", "The pathway", s.stages.filter(z => z.status !== "none").length], ["drafts", "Drafts", GP_DRAFTS.length], ["sg", "Safeguards", s.total]].map(([k, nm, c]) => `<button type="button" data-gptab="${k}" aria-pressed="${tab === k}">${nm} <span class="mono" style="opacity:.6">${c}</span></button>`).join("")}</div></div>
       <div class="card-b">${tab === "path" ? gpPathHTML(x, s) : tab === "drafts" ? gpDraftsHTML() : tab === "sg" ? gpSgHTML(s) : gpPlanHTML(s)}</div></div>
     </details>
@@ -672,6 +674,7 @@ function tkFromGrooming(){
 function gpRerender(sel){ gp.ex = false; gpSave(); const y = window.scrollY; renderGrooming(); window.scrollTo(0, y); const el = sel && document.querySelector(sel); if(el) try{ el.focus({preventScroll:true}); }catch(e){ el.focus(); } }
 function gpAct(a){
   switch(a){
+    case "allplan": gp.tab = "plan"; gpSave(); return detailsShowPlan(renderGrooming);
     case "example": gp = Object.assign(GP_BLANK(), JSON.parse(JSON.stringify(GP_EXAMPLE))); gdReset("grooming"); gpView = null; store.set("ws:cur:grooming", null); gpSave(); renderGrooming(); window.scrollTo(0, 0); return gsay("Example loaded: Pixelry, a photo and short-video app for teens and young adults");
     case "frompm": { const src = loopSource(); if(!src) return; gp = Object.assign(GP_BLANK(), gpFromPM(src)); gdReset("grooming"); gpView = "page"; store.set("ws:cur:grooming", null); gpSave(); renderGrooming(); window.scrollTo(0, 0); return gsay("Filled in from " + src.name + ". Check each answer"); }
     case "fromorg": { const o = orgGet(); gp = Object.assign(GP_BLANK(), {youth:o.youth, age:o.youth === "adult_verified" ? "verified" : ""}); gdReset("grooming"); gpView = null; store.set("ws:cur:grooming", null); gpSave(); renderGrooming(); gdGo(gdCur, "start"); return gsay("Audience filled in from your workspace profile"); }

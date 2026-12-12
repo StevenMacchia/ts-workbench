@@ -124,52 +124,26 @@ function libraryBlock(){
            <button type="button" class="btn sm icon" data-libdel="${esc(rec.id)}" aria-label="Delete" title="Delete"><svg><use href="#i-trash"/></svg></button>`}</div>
     </div>`;}).join("")}</div>`;
 }
-// A fresh profile (nothing saved, nothing of the person's own in progress) opens on the same intro every guided tool
-// uses: gdIntroHTML draws it from a spec, so the markup and classes are identical. Start and the example are wired
-// to this tool's own handlers (data-act="new" and data-preset) in place of the engine's data-gd buttons.
+// The pre-mortem's one start screen is the same one every guided tool uses: gdIntroHTML draws it from a spec, so the
+// markup and classes are identical. Start and the example are wired to this tool's own handlers (data-act="new" and
+// data-preset) in place of the engine's data-gd buttons. A fresh profile sees it alone; someone with saved work sees
+// it (as "Assess another product or feature") above their saved pre-mortems, or their current one to pick up.
 const pmFresh = () => typeof gdIntroHTML === "function" && pm.stage === "start" && (pm.example || !pm.type) && !Object.keys(libLoad()).length;
-function pmPreviewHTML(){
-  const saved = pm;
-  try{ pm = fromPreset("teen_social"); return renderReport(assess(pm)); }
-  catch(e){ return ""; }
-  finally{ pm = saved; }
-}
-function pmIntroHTML(){
+const PM_TIME = "About 8 minutes";
+// The report's title: the name as given, without the "(draft)" tag older saves carry or the example's "(example)"
+const pmTitle = () => (pm.name || "Untitled assessment").replace(/ \((draft|example)\)$/, "");
+// "See all N actions" and the launch plan live inside the report's Details, so opening them opens Details first
+const pmOpenDetails = () => { if(typeof DETAILS_OPEN !== "undefined") DETAILS_OPEN.premortem = true; };   // the one time estimate, also the assessment step's (JOURNEY min:8)
+function pmIntroHTML(again){
   const spec = {k:"premortem", steps:[], tool:{name:"Abuse pre-mortem", icon:"radar", color:"var(--t-pm)"},
-    intro:{title:"How your product could be misused", lead:"Answer a few plain questions. Get the risks, the laws that apply and what to do first.",
-      facts:[["About 8 minutes", "One question at a time. No Trust & Safety background needed."], ["The risks and laws that apply", "Rated by how serious and how likely, with the answers that drove each."], ["Nothing leaves your browser", "Saved on this device only."]], start:"Start"},
-    alt:[{n:"See a finished example"}], preview:pmPreviewHTML};
+    intro:{title:again ? "Assess another product or feature" : "How your product could be misused", lead:"Answer a few plain questions. Get the risks, the laws that apply and what to do first.", time:PM_TIME, start:"Start"},
+    alt:[{n:"See a finished example"}]};
   return `<div class="gd gd-s-intro" style="--tc:var(--t-pm)">${gdIntroHTML(spec).replace(/data-gd="start"/g, 'data-act="new"').replace(/data-gd="alt0"/g, 'data-preset="teen_social"')}</div>`;
 }
 function startScreen(){
   if(pmFresh()) return pmIntroHTML();
-  const cur = pmCurrentHero(), libEmpty = !Object.keys(libLoad()).length;
-  const exampleBlock = `<div class="section-title"><h2>Or explore an example</h2><span class="note">Pre-filled answers you can change</span></div>
-    <div class="exgrid">${Object.entries(PRESETS).map(([k,p])=>{ const r = assess(Object.assign(blankPM(), p));
-      return `<button type="button" class="card excard" data-preset="${k}">
-        <span class="row" style="gap:10px;flex-wrap:nowrap"><span class="libicon sm"><svg><use href="#p-${p.type}"/></svg></span><b>${esc(p.name.replace(" (example)",""))}</b></span>
-        <span class="note">${esc(labelOf(PLATFORMS,p.type))} · ${esc(QS[2].opts.find(o=>o.k===p.youth).n)}</span>
-        <span class="row" style="gap:6px"><span class="pill ${r.posture[1]}">${r.posture[0]} exposure</span><span class="note">${r.risks.length} risks</span></span>
-      </button>`;}).join("")}</div>`;
-  return `${cur}
-    ${cur ? libraryBlock() : ""}
-    <div class="card hero ${cur ? "pm-new" : ""}">
-      <div class="hero-main">
-        <span class="pill accent" style="justify-self:start">About 3 minutes · ${QS.length} questions</span>
-        <h2>${cur ? "Assess another product or feature" : "How your product could be misused"}</h2>
-        <p>A few plain questions about what you're building. No T&S background needed.</p>
-        <div class="row"><button type="button" class="btn primary" data-act="new">Start a new assessment ${icon("arrow")}</button></div>
-      </div>
-      <div class="hero-side">
-        ${heroArt()}
-        <ul class="getlist">
-          <li><b>Where to start</b><span>Your top five actions, in plain English</span></li>
-          <li><b>Every risk, explained</b><span>How serious, how likely, and which answers drove it</span></li>
-          <li><b>A launch checklist and the laws</b><span>With owners, effort and jurisdictions</span></li>
-        </ul>
-      </div>
-    </div>
-    ${cur ? "" : libEmpty ? exampleBlock + libraryBlock() : libraryBlock() + exampleBlock}`;
+  const cur = pmCurrentHero();
+  return (cur || (typeof gdIntroHTML === "function" ? pmIntroHTML(true) : "")) + libraryBlock();
 }
 function optCard(Q, o, i, pressed, multi){
   const ic = Q.k==="type";
@@ -206,8 +180,8 @@ function askScreen(){
       <p class="gd-why">${gloss(Q.h)}</p>
       ${body}
       <div class="gd-foot">
-        ${pm.qi>0?`<button type="button" class="btn" data-back="1">Back</button>`:`<button type="button" class="btn" data-act="home">Cancel</button>`}
-        <span class="gd-foot-r"><span class="note">${Q.kind==="single"||Q.kind==="multi" ? "Number keys pick an answer, " : ""}${Q.required && !answered ? "Enter waits for an answer here." : "Enter continues."}</span><button type="button" class="btn primary" data-next="1">${last?"See my report":answered?"Next":"Skip for now"} ${icon("arrow")}</button></span>
+        ${pm.qi>0?`<button type="button" class="btn" data-back="1">Back</button>`:`<button type="button" class="btn" data-act="home">Back</button>`}
+        <span class="gd-foot-r">${answered ? "" : `<button type="button" class="ov-link gd-skip" data-next="1" data-skip="1">Skip</button>`}<button type="button" class="btn primary" data-next="1" ${answered ? "" : "disabled"}>${last?"See my report":"Next"} ${icon("arrow")}</button></span>
       </div>
     </div>
     <aside class="gd-aside" aria-label="What your answers change">${livePanel(assess(pm))}</aside></div>
@@ -254,19 +228,21 @@ function renderPremortem(){
   const active = document.activeElement;
   const activeId = active && active.id, caret = active && typeof active.selectionStart==="number" ? active.selectionStart : null;
   const refocus = active && active.dataset && (active.dataset.set||active.dataset.toggle) ? `[data-${active.dataset.set?"set":"toggle"}="${active.dataset.set||active.dataset.toggle}"][data-v="${active.dataset.v}"]` : null;
-  let actions = "";
-  if(pm.stage!=="start") actions += `<button type="button" class="btn sm" data-act="home"><svg><use href="#i-folder"/></svg>Saved pre-mortems</button>`;
-  if(pm.stage==="report"){
-    actions += `<button type="button" class="btn sm" data-act="new"><svg><use href="#i-plus"/></svg>New</button>`;
-    actions += pm.saved ? `<span class="savedtag"><svg><use href="#i-check"/></svg>Saved</span>` : `<button type="button" class="btn sm" data-act="save"><svg><use href="#i-save"/></svg>${pm.example?"Save a copy":"Save"}</button>`;
-    actions += DL ? `<button type="button" class="btn sm primary" data-act="download"><svg><use href="#i-download"/></svg>Download</button>`
-                  : `<button type="button" class="btn sm primary" data-act="copy">${icon("copy")}Copy report</button>`;
-    actions += `<button type="button" class="btn sm" data-act="sharelink">Copy link</button>`;
-    actions += `<button type="button" class="btn sm" data-act="tasks"><svg><use href="#i-send"/></svg>Send to tracker</button>`;
-  }
-  view.innerHTML = (pmFresh() ? (typeof headStrip === "function" ? headStrip() : "") : pm.stage === "start" ? head("Abuse pre-mortem",
-    "Find out how a product or feature could be misused before it launches, and what to do about it.",
-    "Build safely", actions) : headCompact("Abuse pre-mortem", pm.stage === "ask" ? (pm.name ? esc(pm.name) : pm.fromProfile ? "New feature" : "New assessment") : esc(pm.name || "Untitled assessment"), actions)) + `
+  // Question screens and the start screen carry only the tool strip; the report gets the one-row header (its title,
+  // the assessment's name, is the first thing under it, so the header doesn't repeat it)
+  const strip = typeof headStrip === "function" ? headStrip() : "";
+  const actions = pm.stage === "report" ? reportHeaderActions({
+    edit:{attrs:'data-act="edit"', label:EDIT_ANSWERS_LABEL},
+    download:DL ? {attrs:'data-act="download"', label:DOWNLOAD_LABEL, icon:"download"} : {attrs:'data-act="copy"', label:"Copy report", icon:"copy"},
+    library:{attrs:'data-act="home"', label:"Saved pre-mortems"},
+    new:{attrs:'data-act="new"', label:"New"},
+    share:{attrs:'data-act="sharelink"', label:COPY_LINK_LABEL},
+    tracker:{attrs:'data-act="tasks"', label:SEND_TRACKER_LABEL},
+    save:pm.saved ? null : {attrs:'data-act="save"', label:pm.example ? "Save a copy" : "Save to workspace"},
+    example:pm.example ? null : {attrs:'data-preset="teen_social"', label:SEE_EXAMPLE_LABEL},
+    saved:!!pm.saved && !pm.example
+  }) : "";
+  view.innerHTML = (pm.stage === "report" ? headCompact("Abuse pre-mortem", "", actions) : strip) + `
     <div id="pm-root">
       <span class="toast" id="pm-toast" role="status" aria-live="polite"></span>
       ${pm.stage==="start" ? startScreen() : pm.stage==="ask" ? askScreen() : renderReport(assess(pm))}
@@ -293,7 +269,7 @@ function goNext(){
   if(pm.fromProfile && Q && Q.k==="features"){ pm.qi = qs.findIndex(q=>q.k==="name"); }
   else if(pm.qi >= qs.length-1){
     pm.stage = "report"; pm.fromProfile = false;
-    if(!pm.example){ const first = !pm.saved; saveToLib(); if(first) pm.flash = "Saved to your workspace"; }
+    if(!pm.example) saveToLib();
   }
   else pm.qi++;
   savePM(); renderPremortem(); window.scrollTo(0,0);
@@ -337,17 +313,19 @@ function bindPremortem(){
       case "sharelink": return shareCopy("premortem", pm, {name:pm.name, type:pm.type, posture:assess(pm).posture[0]}, $("#pm-toast"));
       case "unshare": { pm.shared = false; savePM(); pm.flash = "Saved. It's yours to edit now."; return rerender(); }
       case "report": pm.stage = "report";
-        // Leaving the questions early still keeps the work, so a later New never drops it
-        if(!pm.example && !pm.saved){ if(!pm.name) pm.name = (labelOf(PLATFORMS, pm.type) || "Product") + " (draft)"; saveToLib(); pm.flash = "Saved to your workspace. Click any answer to change it"; }
+        // Leaving the questions early still keeps the work, so a later New never drops it. The report says what is
+        // still unanswered, so the name doesn't need a "(draft)" tag, and the header's quiet Saved says it was kept.
+        if(!pm.example && !pm.saved){ if(!pm.name) pm.name = labelOf(PLATFORMS, pm.type) || "Product"; saveToLib(); }
         return rerender();
+      case "edit": pm.stage = "ask"; pm.qi = 0; rerender(); window.scrollTo(0, 0); return;
       case "tasks": return tkOpen("premortem");
-      case "plan": pm.stage = "report"; pm.tab = "plan"; rerender(); setTimeout(() => { const el = $("#pm-tabs"); if(el) el.scrollIntoView({behavior:"smooth", block:"start"}); }, 60); return;
+      case "plan": pm.stage = "report"; pm.tab = "plan"; pmOpenDetails(); rerender(); setTimeout(() => { const el = $("#pm-tabs"); if(el) el.scrollIntoView({behavior:"smooth", block:"start"}); }, 60); return;
       case "home": confirmDel = null; pm.stage = "start"; return rerender();
       case "canceldel": confirmDel = null; return renderPremortem();
       case "save": { const wasExample = pm.example; if(wasExample){ pm = openRecord(recordOf(pm), {id:null, saved:false, created:null, name:(pm.name||"").replace(" (example)","")+" (my copy)", stage:"report"}); } saveToLib(); pm.flash = "Saved to your workspace"; return rerender(); }
       case "typical": { const t = PLATFORMS.find(x=>x.k===pm.type); if(t){ withImpact(() => { pm.features = t.f.slice(); }); } return rerender(); }
       case "clearfilter": pm.filter = {cell:"",cat:"",band:""}; pm.search = ""; return rerender();
-      case "fullplan": pm.tab = "plan"; rerender(); { const el = $("#pm-tabs"); if(el) el.scrollIntoView({behavior:"smooth", block:"start"}); } return;
+      case "fullplan": pm.tab = "plan"; pmOpenDetails(); rerender(); { const el = $("#pm-tabs"); if(el) el.scrollIntoView({behavior:"smooth", block:"start"}); } return;
       case "burn": { const el = $("#pm-burn"); if(el && el.scrollIntoView) el.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"start"}); } return;
       case "copy": return copyText(reportMarkdown(assess(pm)), $("#pm-toast"));
       case "download": { const md = reportMarkdown(assess(pm)); return offerFile(slug(pm.name)+"-abuse-premortem.md", md, md, $("#pm-toast")); }
@@ -377,12 +355,13 @@ document.addEventListener("keydown", e => {
   if(/^[1-9]$/.test(e.key)){ const btn = $$("#pm-root .opt-key")[+e.key-1]; if(btn){ e.preventDefault(); btn.click(); } }
   else if(e.key==="Enter" && tag!=="button" && tag!=="a" && tag!=="summary"){ e.preventDefault(); pmEnter(); }
 });
-// Enter continues, except on a required question nobody has answered: the under-18 answer decides how child-safety
-// risks are rated, so only the visible "Skip for now" button (a deliberate click) can pass it. Returns whether it moved on.
+// Enter does what Next does: it waits on a question nobody has answered (a default or a pre-fill counts), and only the
+// visible Skip link (a deliberate click) passes it. The under-18 answer decides how child-safety risks are rated, so its
+// toast says so. Returns whether it moved on.
 function pmEnter(){
   const Q = visibleQs()[pm.qi];
-  if(Q && Q.required && !pm.answered[Q.k] && !qHasValue(Q)){
-    const t = $("#pm-toast"); if(t){ t.textContent = "Pick an answer to continue. This one decides how child-safety risks are rated. You can still choose Skip for now."; setTimeout(() => { t.textContent = ""; }, 5000); }
+  if(Q && Q.kind !== "name" && Q.kind !== "features" && !pm.answered[Q.k] && !qHasValue(Q)){
+    const t = $("#pm-toast"); if(t){ t.textContent = Q.required ? "Pick an answer to continue. This one decides how child-safety risks are rated. You can still choose Skip." : "Pick an answer to continue, or choose Skip."; setTimeout(() => { t.textContent = ""; }, 5000); }
     return false;
   }
   goNext(); return true;

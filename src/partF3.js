@@ -57,39 +57,49 @@ function answerChips(){
   ].filter(x=>visibleQs().some(q=>q.k===x[0]));
   return `<div class="achips">${items.map(([k,l,v])=>`<button type="button" class="achip" data-goq="${k}" title="Change this answer"><span>${l}</span><b>${esc(v)}</b></button>`).join("")}</div>`;
 }
+// The three open actions that cover the most serious risks. The first come from the harms typical of this kind of
+// product (a marketplace: fraud, scams, prohibited goods), then the actions every platform needs. Within each group the
+// order is the usual one: priority, then reach.
+function pmTodo(r){
+  const sgOwnTop = s => sgOwn(s, pm.type) && s.rank >= 2;
+  const todo = r.safeguards.filter(s=>!pm.done[s.id]).sort((a,b)=>(sgOwnTop(b)?1:0)-(sgOwnTop(a)?1:0) || b.rank-a.rank || b.critCovers-a.critCovers || b.covers.length-a.covers.length).slice(0,3);
+  return {todo, ownTyp:PLATFORMS.find(x=>x.k===pm.type), ownTop:todo.some(sgOwnTop)};
+}
+// The top of the report: one verdict sentence with the grade, the three actions as rows, one link to all of them
 function startHere(r){
   const catScore = {}; r.risks.forEach(x=>catScore[x.cat]=(catScore[x.cat]||0)+x.score);
   const topCats = Object.keys(catScore).sort((a,b)=>catScore[b]-catScore[a]).slice(0,2).map(k=>CATS[k].toLowerCase());
-  // The first actions come from the harms typical of this kind of product (a marketplace: fraud, scams, prohibited
-  // goods), then the actions every platform needs. Within each group the order is the usual one: priority, then reach.
-  const sgOwnTop = s => sgOwn(s, pm.type) && s.rank >= 2;
-  const todo = r.safeguards.filter(s=>!pm.done[s.id]).sort((a,b)=>(sgOwnTop(b)?1:0)-(sgOwnTop(a)?1:0) || b.rank-a.rank || b.critCovers-a.critCovers || b.covers.length-a.covers.length).slice(0,3);
-  const ownTyp = PLATFORMS.find(x=>x.k===pm.type), ownTop = todo.some(sgOwnTop);
-  const blockers = r.safeguards.filter(s=>s.rank===3), bDone = blockers.filter(s=>pm.done[s.id]).length, firstBlocker = blockers.filter(s=>!pm.done[s.id]).sort((a,b)=>(sgOwn(b,pm.type)?1:0)-(sgOwn(a,pm.type)?1:0))[0];
-  const blockerClause = firstBlocker ? ` Start with: ${gloss(firstBlocker.t.split(",")[0].split("(")[0].trim())}.` : blockers.length ? " Every launch blocker is done." : "";
-  const applies = r.obligations.filter(o=>o.status==="applies").length;
-  const pending = !!r.youthPending;
-  const summary = pending
-    ? `<strong>Answer the under-18 question to rate child-safety risks.</strong>${r.pendingChild ? ` ${r.pendingChild} child-safety risk${r.pendingChild===1?" isn't":"s aren't"} rated yet, and no grade is given until they are.` : ""}${r.risks.length ? ` The other ${r.risks.length} are rated: ${r.counts.crit} critical and ${r.counts.high} high, mostly in ${topCats.join(" and ")}.` : ""}${blockerClause}`
+  const {todo} = pmTodo(r), pending = !!r.youthPending;
+  const verdict = pending
+    ? `<strong>Answer the under-18 question to rate child-safety risks.</strong>${r.pendingChild ? ` ${r.pendingChild} child-safety risk${r.pendingChild===1?" waits":"s wait"} for it, and so does the grade.` : ""}`
     : r.posture[0]==="Low"
-    ? `Your risks are mostly low. The most useful things to do first are below.`
-    : `This has <strong>${r.posture[0].toLowerCase()} risk exposure</strong>: ${r.counts.crit} critical and ${r.counts.high} high-rated risks, mostly in ${topCats.join(" and ")}.${r.rposture[0] !== r.posture[0] ? ` With the safeguards you've ticked, it's down to <strong>${r.rposture[0].toLowerCase()}</strong>.` : ""}${blockerClause}`;
-  // The numbers used to sit in their own four-tile dashboard; said in one line instead, each one naming what it counts
-  const counted = `You've logged <strong>${r.risks.length} risk${r.risks.length===1?"":"s"}</strong>, each scored severity × likelihood. ${bDone} of ${blockers.length} launch blockers are done, and ${applies} of ${r.obligations.length} legal duties apply across ${pm.regions.length} jurisdiction${pm.regions.length===1?"":"s"} you named.`;
-  const bandPct = pending ? undefined : PM_BAND_PCT[r.posture[0]], bench = !pm.example && !pending ? pmBench(pm) : null;
+    ? `<strong>Low risk exposure.</strong> The most useful things to do first are below.`
+    : `<strong>${r.posture[0]} risk exposure</strong>: ${r.counts.crit} critical and ${r.counts.high} high risks, mostly in ${topCats.join(" and ")}.${r.rposture[0] !== r.posture[0] ? ` With your safeguards, ${r.rposture[0].toLowerCase()}.` : ""}`;
+  const bandPct = pending ? undefined : PM_BAND_PCT[r.posture[0]];
+  const items = todo.map(s=>({tHTML:gloss(s.t), why:s.covers.length ? `Protects against: ${s.covers[0]}${s.covers.length>1?` and ${s.covers.length-1} more`:""}` : "",
+    meta:[OWNERS[s.o], EFFORT[s.e], s.legal==="applies" ? "Legal requirement" : ""].filter(Boolean).join(" · ")}));
   return `<div class="card starthere">
-    <div class="card-b" style="display:grid;gap:14px">
-      <div><span class="eyebrow">Start here ${tip("The three open actions that cover your most serious risks, ordered by priority and by how many critical risks each one addresses.")}</span>
-        <div class="verdict-row" aria-live="polite"><p class="lead">${summary}</p>${pending ? `<button type="button" class="btn sm primary" data-goq="youth">Answer it</button>` : bandPct !== undefined ? gradeBadge(bandPct, `Derived from the exposure band: Low→92, Moderate→76, High→50, Severe→20, not a literal percentage`) : ""}</div>
-        ${bench ? `<p class="bench-line">Typical for ${/^[aeiou]/i.test(bench.label) ? "an" : "a"} ${esc(bench.label)} like the built-in example: ${bench.band} risk exposure</p>` : ""}<p class="note">${counted}</p></div>
-      ${todo.length ? `<div><div class="eyebrow" style="margin-bottom:8px">Do these first</div>${ownTyp && ownTop ? `<p class="note" style="margin:-2px 0 8px">Ordered by the harms most common for ${esc(ownTyp.n.toLowerCase())}, ahead of the actions every platform needs.</p>` : ""}<ol class="firstlist">${todo.map(s=>`<li>
-        <label class="first"><input type="checkbox" data-sg="${s.id}"><span><span class="t">${gloss(s.t)}</span>
-          <span class="meta">${ownerTag(s.o)}${effortTag(s.e)}${s.legal==="applies"?`${htag("legal","Legal requirement",LEGAL_TIP)}`:""}</span>
-          ${s.covers.length?`<span class="covers">Protects against: ${s.covers.slice(0,3).map(esc).join(" · ")}${s.covers.length>3?` and ${s.covers.length-3} more`:""}</span>`:""}</span></label></li>`).join("")}</ol></div>`
-        : `<p class="note">Every priority action is ticked off. Review the full plan below for anything left.</p>`}
-      <div class="row"><button type="button" class="btn" data-act="fullplan">See all ${r.safeguards.length} actions</button><span class="note">Tick items off as you go. Progress is saved in this browser.${r.risks.length>r.risks.filter(x=>x.band==="crit"||x.band==="high").length?" The risk register only shows critical and high risks by default; medium and low ones are there too, one click away.":""}</span></div>
-      ${r.safeguards.length?`<button type="button" class="pm-burnlink" data-act="burn">See how far your launch plan gets you ${icon("arrow")}</button>`:""}
+    <div class="card-b" style="display:grid;gap:16px">
+      <div class="verdict-row" aria-live="polite">${pending ? "" : bandPct !== undefined ? gradeBadge(bandPct, `Derived from the exposure band: Low→92, Moderate→76, High→50, Severe→20, not a literal percentage`) : ""}<p class="lead">${verdict}</p>${pending ? `<button type="button" class="btn sm primary" data-goq="youth">Answer it</button>` : ""}</div>
+      ${todo.length ? `<div>${verdictActionsHTML(items, {n:r.safeguards.length, attrs:'data-act="fullplan"'})}</div>`
+        : `<div><p class="note">Every priority action is ticked off.</p><button type="button" class="pm-burnlink vact-all" data-act="fullplan">See all ${r.safeguards.length} actions ${icon("arrow")}</button></div>`}
     </div></div>`;
+}
+// The numbers behind the verdict, said once, at the top of Details: what was counted, the benchmark, how the first
+// actions were ordered, and where the launch plan gets you
+function pmSummaryHTML(r){
+  const {ownTyp, ownTop} = pmTodo(r), pending = !!r.youthPending;
+  const blockers = r.safeguards.filter(s=>s.rank===3), bDone = blockers.filter(s=>pm.done[s.id]).length;
+  const applies = r.obligations.filter(o=>o.status==="applies").length;
+  const bench = !pm.example && !pending ? pmBench(pm) : null;
+  const counted = `You've logged <strong>${r.risks.length} risk${r.risks.length===1?"":"s"}</strong>, each scored severity × likelihood. ${bDone} of ${blockers.length} launch blockers are done, and ${applies} of ${r.obligations.length} legal duties apply across ${pm.regions.length} jurisdiction${pm.regions.length===1?"":"s"} you named.`;
+  return `<div class="card pm-sum"><div class="card-b" style="display:grid;gap:8px">
+    <p class="note">${counted}</p>
+    ${bench ? `<p class="bench-line">Typical for ${/^[aeiou]/i.test(bench.label) ? "an" : "a"} ${esc(bench.label)} like the built-in example: ${bench.band} risk exposure</p>` : ""}
+    ${ownTyp && ownTop ? `<p class="note">The first actions are ordered by the harms most common for ${esc(ownTyp.n.toLowerCase())}, ahead of the actions every platform needs.</p>` : ""}
+    <p class="note">Tick items off in the launch plan as you go. Progress is saved in this browser.${r.risks.length>r.risks.filter(x=>x.band==="crit"||x.band==="high").length?" The risk register shows critical and high risks first; medium and low ones are one click away.":""}</p>
+    ${r.safeguards.length?`<button type="button" class="pm-burnlink" data-act="burn">See how far your launch plan gets you ${icon("arrow")}</button>`:""}
+  </div></div>`;
 }
 /* ---------- what changed since the assessment was last saved ---------- */
 const BAND_ORDER = {low:0, med:1, high:2, crit:3};
@@ -136,15 +146,21 @@ function renderReport(r){
   return `
     ${pm.shared ? shareBannerHTML('data-act="unshare"') : ""}
     ${pm.example?`<div class="banner"><span>You're looking at an example with pre-filled answers.</span><span class="row" style="gap:8px"><button type="button" class="btn sm" data-act="save">Save a copy</button><button type="button" class="btn sm primary" data-act="new">Assess your own product</button></span></div>`:""}
-    <div class="card"><div class="card-b" style="display:grid;gap:10px">
-      <div class="row" style="justify-content:space-between"><div><h2 style="font-size:20px">${esc(pm.name||"Untitled assessment")}</h2><span class="note">${pm.id?`<span class="mono">${esc(pm.id)}</span> · `:""}${pm.created?`Created ${fmtDate(pm.created)} · Updated ${fmtDate(pm.updated)}`:(pm.example?"Example":"Not saved yet")}</span></div><span class="note">Click any answer to change it</span></div>
+    <div class="rephead"><h2 class="rep-title">${esc(pmTitle())}</h2>${(() => { const open = visibleQs().filter(q=>q.kind!=="name" && q.kind!=="features" && !pm.answered[q.k] && !qHasValue(q));
+      return open.length ? `<p class="note rep-open">${open.length} question${open.length===1?" is":"s are"} still unanswered. <button type="button" class="ov-link" data-goq="${open[0].k}">Answer ${open.length===1?"it":"them"}</button></p>` : ""; })()}</div>
+    ${startHere(r)}
+    <details class="ev-details pm-details" style="margin-top:20px"${typeof detailsOpenAttr === "function" ? detailsOpenAttr() : ""}><summary>Details <span class="note">Your answers, the full plan, the risk matrix and burn-down</span></summary>
+    <div class="card pm-answers"><div class="card-b" style="display:grid;gap:10px">
+      <div class="row" style="justify-content:space-between"><div><h3 style="margin:0">Your answers</h3><span class="note">${pm.id?`<span class="mono">${esc(pm.id)}</span> · `:""}${pm.created?`Created ${fmtDate(pm.created)} · Updated ${fmtDate(pm.updated)}`:(pm.example?"Example":"Not saved yet")}</span></div><span class="note">Click any answer to change it</span></div>
       ${answerChips()}
     </div></div>
+    ${pmSummaryHTML(r)}
     ${(() => { const ch = pmChanges(r); return ch ? `<div class="card pm-changes"><span class="eyebrow">What changed since you saved it on ${fmtDate(pm.base.t)}</span><ul>${ch.map(x => `<li>${x}</li>`).join("")}</ul></div>` : ""; })()}
-    <div style="margin-top:16px">${startHere(r)}</div>
-    ${chapterLinkHTML("premortem")}
-    <details class="ev-details" style="margin-top:20px"><summary>Details <span class="note">Exposure numbers, the risk matrix, risks by harm area, burn-down</span></summary>
-    <div class="section-title" style="margin-top:28px"><h2>The detail</h2><span class="note">Top-right of the matrix is most urgent</span></div>
+    <div class="card" style="margin-top:16px;scroll-margin-top:16px" id="pm-tabs">
+      <div class="card-h"><div class="segs" role="group" aria-label="Report sections">${tabs.map(([k,n,c])=>`<button type="button" data-tab="${k}" aria-pressed="${pm.tab===k}">${n} <span class="mono" style="opacity:.6">${c}</span></button>`).join("")}</div></div>
+      <div class="card-b">${body}</div>
+    </div>
+    <div class="section-title rep-detail"><h2>The detail</h2><span class="note">Top-right of the matrix is most urgent</span></div>
     <details class="card pm-kpis-d"><summary>See the numbers<span class="note">Overall exposure, risk count, launch blockers and legal obligations</span></summary>
     <div class="kpis">
       <div class="card kpi"><span class="eyebrow">Overall exposure ${tip("Severe: four or more critical risks. High: at least one critical, or five or more high. Moderate: at least one high. Low: everything else.")}</span><span class="v" style="color:${r.posture[1]?`var(--${r.posture[1]})`:"inherit"}">${r.posture[0]}</span><span class="s">${r.counts.crit} critical and ${r.counts.high} high-rated risks</span><span class="s pm-resid">After safeguards: <b style="color:${r.rposture[1]?`var(--${r.rposture[1]})`:"inherit"}">${r.rposture[0]}</b>${allDone ? ` · ${r.rcounts.crit} critical` : " · tick safeguards to lower it"}</span></div>
@@ -164,11 +180,8 @@ function renderReport(r){
         <div class="card-b catbars">${catbars}</div></div>
     </div>
     ${pmBurnHTML(r)}
+    ${chapterLinkHTML("premortem")}
     </details>
-    <div class="card" style="margin-top:16px;scroll-margin-top:16px" id="pm-tabs">
-      <div class="card-h"><div class="segs" role="group" aria-label="Report sections">${tabs.map(([k,n,c])=>`<button type="button" data-tab="${k}" aria-pressed="${pm.tab===k}">${n} <span class="mono" style="opacity:.6">${c}</span></button>`).join("")}</div></div>
-      <div class="card-b">${body}</div>
-    </div>
     ${typeof rxBuildHTML === "function" ? rxBuildHTML(r) : ""}
     ${typeof loopCardHTML === "function" ? loopCardHTML(r) : ""}
     ${pm.example || typeof journeyNextHTML !== "function" ? "" : journeyNextHTML("premortem")}`;

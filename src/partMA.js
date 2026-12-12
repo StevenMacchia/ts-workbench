@@ -427,7 +427,8 @@ function maHeadMeta(){
     save:any ? {attrs:'data-ma="save"', label:wsSaveLabel("maturity", ma), icon:"save"} : null,
     download:any ? {attrs:'data-ma="download"', label:DOWNLOAD_LABEL, icon:"download"} : null,
     tracker:(any && pr && pr.steps.length) ? {attrs:'data-ma="tasks"', label:SEND_TRACKER_LABEL, icon:"send"} : null,
-    extra:any ? [{attrs:'data-ma="sharelink"', label:COPY_LINK_LABEL}, {attrs:'data-ma="snapshot"', label:"Save a snapshot", icon:"save"}] : []
+    share:any ? {attrs:'data-ma="sharelink"', label:COPY_LINK_LABEL} : null,
+    extra:any ? [{attrs:'data-ma="snapshot"', label:"Save a snapshot", icon:"save"}] : []
   });
 }
 const maPlanMode = () => maMode() === "plan";

@@ -473,8 +473,9 @@ function renderCoppa(){
           reset:{attrs:'data-cp="reset"', label:START_OVER_LABEL},
           save:{attrs:'data-cp="save"', label:wsSaveLabel("coppa", cp), icon:"save"},
           download:{attrs:'data-cp="memo"', label:"Memo for Legal", icon:"download"},
-          tracker:s.gaps.length ? {attrs:'data-cp="tasks"', label:SEND_TRACKER_LABEL, icon:"send"} : null
-        }, `<button type="button" class="btn sm" data-cp="sharelink">${COPY_LINK_LABEL}</button>`))
+          tracker:s.gaps.length ? {attrs:'data-cp="tasks"', label:SEND_TRACKER_LABEL, icon:"send"} : null,
+          share:{attrs:'data-cp="sharelink"', label:COPY_LINK_LABEL}
+        }))
     : head("COPPA readiness", "Whether the US children's privacy law applies to you, the data you handle, and the gaps, with drafts to edit.", "Build safely",
         `<span class="toast" id="cp-toast" role="status" aria-live="polite"></span><button type="button" class="btn sm" data-cp="example">${SEE_EXAMPLE_LABEL}</button>${cp.aud ? `<button type="button" class="btn sm" data-cp="reset">${START_OVER_LABEL}</button>` : ""}${typeof loopSource === "function" && loopSource() ? `<button type="button" class="btn sm" data-cp="frompm">Start from your pre-mortem</button>` : ""}`))
     + `<div class="cp-root">${report ? cpReportHTML(x, ap, s) : cpSetupHTML(x, ap, s)}</div>`;
@@ -526,19 +527,20 @@ function cpReportHTML(x, ap, s){
   const sentence = outside ? "COPPA doesn't apply to you on these answers." : !s.total ? "COPPA applies to you, but there is nothing to check yet." : `${esc(ap.h)}. ${s.pct}% ready${s.crit ? `, with ${s.crit} critical gap${s.crit === 1 ? "" : "s"}` : ", no critical gaps"}.`;
   const actions = outside ? [{t:"Know what would change that", sub:"Recheck if you start aiming at children, learn that a user is under 13, or add features children are drawn to."}, record]
     : !s.total ? [{t:"Map the children's data you collect", sub:"Mark each kind of personal information you collect from children, and the requirements that follow will appear here."}, record]
-    : s.gaps.slice(0, 3).map(r => ({t:r.t, sub:r.fix}));
+    : s.gaps.slice(0, 3).map(r => ({t:r.t, sub:r.fix, meta:[CP_OWNERS[r.o], r.cite].filter(Boolean).join(" · ")}));
   const bench = none ? null : cpBenchPct();
   return `<div class="pol-report cp-report">
     ${cp.shared ? shareBannerHTML('data-cp="unshare"') : ""}
     ${cp.ex ? `<div class="banner"><span><strong>This is an example:</strong> Brightbeam, a learning app for young children, partway to compliance. Start over to check your own service.</span><button type="button" class="btn sm" data-cp="reset">Start over</button></div>` : ""}
     <div class="card pol-sum tr-sum">${none ? "" : `<div class="tr-ring cp-ring ${tone}"><b>${s.pct}%</b><span>ready</span></div>`}
-      <div><span class="eyebrow">${esc(cpLabel(CP_AUD, cp.aud))}</span><div class="verdict-row" aria-live="polite"><h2 class="pol-verdict">${sentence}</h2>${none ? "" : gradeBadge(s.pct, "Share of applicable COPPA requirements in place")}</div><p class="note">${esc(ap.t)}</p>
-      ${bench !== null && !cp.ex ? `<p class="bench-line">Typical for a children's product like the built-in example: ${bench}% ready</p>` : ""}
-        ${none ? "" : `<div class="cp-kpis"><span class="pill ${s.crit ? "crit" : "good"}">${s.crit} critical gap${s.crit === 1 ? "" : "s"}</span><span class="pill">${s.met} of ${s.total} requirements in place</span><span class="pill">${x.rows.length} kind${x.rows.length === 1 ? "" : "s"} of children's data</span>${x.disclose ? `<span class="pill high">Shared with third parties</span>` : ""}</div>`}
+      <div><div class="verdict-row" aria-live="polite"><h2 class="pol-verdict">${sentence}</h2>${none ? "" : gradeBadge(s.pct, "Share of applicable COPPA requirements in place")}</div>
         <span class="toast" id="cp-toast" role="status" aria-live="polite"></span></div></div>
-    ${actions.length ? `<ol class="pk-list gd-vacts">${actions.map(a => `<li><b>${esc(a.t)}.</b> ${esc(a.sub)}</li>`).join("")}</ol>` : ""}
+    ${verdictActionsHTML(actions.map(a => ({t:vactShort(a.t, 22), why:vactShort(a.sub, 16), meta:a.meta || ""})), s.gaps && s.gaps.length > 3 ? {n:s.gaps.length, attrs:'data-cp="allplan"'} : null)}
     ${chapterLinkHTML("coppa")}
     <details class="ev-details"${detailsOpenAttr()}><summary>Details <span class="note">Your plan, data map, drafts and requirements</span></summary>
+    <div class="rep-glance"><span class="eyebrow">${esc(cpLabel(CP_AUD, cp.aud))}</span><p class="note">${esc(ap.t)}</p>
+      ${bench !== null && !cp.ex ? `<p class="bench-line">Typical for a children's product like the built-in example: ${bench}% ready</p>` : ""}
+        ${none ? "" : `<div class="cp-kpis"><span class="pill ${s.crit ? "crit" : "good"}">${s.crit} critical gap${s.crit === 1 ? "" : "s"}</span><span class="pill">${s.met} of ${s.total} requirements in place</span><span class="pill">${x.rows.length} kind${x.rows.length === 1 ? "" : "s"} of children's data</span>${x.disclose ? `<span class="pill high">Shared with third parties</span>` : ""}</div>`}</div>
     <div class="card pol-tabs"><div class="card-h"><div class="segs" role="group" aria-label="Report sections">${[["plan", "Your plan", s.gaps.length], ["map", "Data map", x.rows.length], ["drafts", "Drafts", CP_DRAFTS.length], ["reqs", "Requirements", s.total]].map(([k, nm, c]) => `<button type="button" data-cptab="${k}" aria-pressed="${tab === k}">${nm} <span class="mono" style="opacity:.6">${c}</span></button>`).join("")}</div></div>
       <div class="card-b">${tab === "map" ? cpMapHTML(x) : tab === "drafts" ? cpDraftsHTML() : tab === "reqs" ? cpReqsHTML(x, s) : cpPlanHTML(x, s)}</div></div>
     </details>
@@ -586,6 +588,7 @@ function tkFromCoppa(){
 function cpRerender(sel){ cp.ex = false; cpSave(); const y = window.scrollY; renderCoppa(); window.scrollTo(0, y); const el = sel && document.querySelector(sel); if(el) try{ el.focus({preventScroll:true}); }catch(e){ el.focus(); } }
 function cpAct(a){
   switch(a){
+    case "allplan": cp.tab = "plan"; cpSave(); return detailsShowPlan(renderCoppa);
     case "example": cp = Object.assign(CP_BLANK(), JSON.parse(JSON.stringify(CP_EXAMPLE))); gdReset("coppa"); cpView = null; store.set("ws:cur:coppa", null); cpSave(); renderCoppa(); window.scrollTo(0, 0); return gsay("Example loaded: Brightbeam, a learning app for young children");
     case "frompm": { const src = loopSource(); if(!src) return; cp = Object.assign(CP_BLANK(), cpFromPM(src)); gdReset("coppa"); cpView = "page"; store.set("ws:cur:coppa", null); cpSave(); renderCoppa(); window.scrollTo(0, 0); return gsay("Filled in from " + src.name + ". Check each answer"); }
     case "reset": { const snap = {d:JSON.parse(JSON.stringify(cp)), v:cpView, g:gdSnap("coppa")}; cp = CP_BLANK(); gdReset("coppa"); cpView = null; store.set("ws:cur:coppa", null); cpSave(); renderCoppa(); window.scrollTo(0, 0); withUndo("Cleared", snap, s2 => { cp = s2.d; cpView = s2.v; gdRestore("coppa", s2.g); cpSave(); renderCoppa(); }); return focusQuiet(document.querySelector("#view h1")); }

@@ -35,6 +35,7 @@ function route(){
   const name = ROUTES[h] ? h : 'overview';
   $$('.navlink').forEach(a => a.dataset.route === name ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current'));
   if(typeof sbMovePill === "function") sbMovePill(name);
+  if(typeof asFlowSeen === "function") asFlowSeen(name);
   ROUTES[name]();
   window.scrollTo(0,0);
   // After the first load, a new page takes focus to its heading unless the page placed it somewhere itself

@@ -484,26 +484,74 @@ const COPY_LABEL = "Copy";
 const COPY_LINK_LABEL = "Copy link";
 const SEND_TRACKER_LABEL = "Send to tracker";
 
-// ---------- Shared report header action row ----------
-// Every report tool calls this instead of hand-rolling its own row of buttons, so the order
-// (example/edit, start over, save, download, tracker, then the tool's own extras), the
-// primary-button rule (Download is primary unless a tool deliberately marks something else
-// primary) and the example-mode visibility rule (nothing here is hidden just because the
-// result on screen is the example) are enforced in one place.
-// slots: {example, edit, reset, save, download, tracker, extra:[...]}, each either falsy or
-// {attrs:"data-x=\"y\"", label, icon, primary}. tail is raw HTML appended at the end (a toast span,
-// a Copy link button with its own id, etc.) since those vary more than the standard slots do.
+// ---------- Shared report header: one row ----------
+// Every report tool calls this instead of hand-rolling its own row of buttons. The row is short on purpose: a quiet
+// "Saved" status once the result is in the workspace, Edit answers, Download (the one primary button), and a More
+// menu (⋯) holding the rest in one order on every tool: Saved <tool>s, New, Copy link, Send to tracker, Save to
+// workspace, Start over, See an example, then the tool's own extras. Nothing is hidden just because the result on
+// screen is the example; a tool leaves a slot out when it doesn't apply.
+// slots: {edit, download, library, new, share, tracker, save, reset, example, extra:[...], saved}, each slot either
+// falsy or {attrs:"data-x=\"y\"", label, icon}. A save slot labelled "Saved" (wsSaveLabel's word for "nothing new to
+// save") becomes the status instead of a menu item; saved:true does the same for tools that track it themselves.
+// tail is raw HTML appended after the row (a toast span).
+const RH_ORDER = ["library", "new", "share", "tracker", "save", "reset", "example"];
 function reportHeaderActions(slots, tail){
   slots = slots || {};
-  const explicitPrimary = ["example", "edit", "reset", "save", "download", "tracker"].some(k => slots[k] && slots[k].primary);
-  const btn = (b, isDownload) => {
-    if(!b) return "";
-    const primary = b.primary !== undefined ? b.primary : (isDownload && !explicitPrimary);
-    const ic = b.icon ? `<svg><use href="#i-${b.icon}"/></svg>` : "";
-    return `<button type="button" class="btn sm${primary ? " primary" : ""}" ${b.attrs || ""}>${ic}${esc(b.label)}</button>`;
-  };
-  return [btn(slots.example), btn(slots.edit), btn(slots.reset), btn(slots.save), btn(slots.download, true), btn(slots.tracker)].join("")
-    + (slots.extra || []).map(b => btn(b)).join("") + (tail || "");
+  const ic = b => b.icon ? `<svg><use href="#i-${b.icon}"/></svg>` : "";
+  const btn = (b, primary) => b ? `<button type="button" class="btn sm${primary ? " primary" : ""}" ${b.attrs || ""}>${ic(b)}${esc(b.label)}</button>` : "";
+  const saved = !!slots.saved || !!(slots.save && slots.save.label === "Saved");
+  const items = RH_ORDER.map(k => k === "save" && saved ? null : slots[k]).concat(slots.extra || []).filter(Boolean);
+  const more = items.length ? `<span class="rh-more"><button type="button" class="btn sm icon rh-more-b" data-rhmore="1" aria-label="More actions" aria-haspopup="menu" aria-expanded="false" aria-controls="rh-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="19" cy="12" r="1.7" fill="currentColor"/></svg></button>`
+    + `<span class="tb-newmenu rh-menu" id="rh-menu" role="menu" aria-label="More actions" hidden>${items.map(b => `<button type="button" role="menuitem" ${b.attrs || ""}>${ic(b)}<span>${esc(b.label)}</span></button>`).join("")}</span></span>` : "";
+  return (saved ? `<span class="savedtag rh-saved">${icon("check")}Saved</span>` : "") + btn(slots.edit) + btn(slots.download, true) + more + (tail || "");
+}
+// The More menu: opens under its button, arrow keys move through it, Escape or a click elsewhere closes it, and a
+// click on an item closes it after the tool's own handler has run (the item keeps its data-<tool> attribute, so the
+// tool's existing click handling does the work, unchanged)
+function rhMenuSet(b, open){
+  if(!b || !document.getElementById) return;
+  const m = document.getElementById(b.getAttribute("aria-controls")); if(!m) return;
+  m.hidden = !open; b.setAttribute("aria-expanded", open ? "true" : "false");
+  if(open){ const f = m.querySelector("[role=menuitem]"); if(f) f.focus(); }
+}
+if(typeof document !== "undefined" && document.addEventListener){
+  document.addEventListener("click", e => {
+    const t = e.target; if(!t || !t.closest || !document.querySelector) return;
+    const b = t.closest("[data-rhmore]");
+    if(b){ e.preventDefault(); return rhMenuSet(b, b.getAttribute("aria-expanded") !== "true"); }
+    const open = document.querySelector('[data-rhmore][aria-expanded="true"]');
+    if(open && (t.closest("#rh-menu [role=menuitem]") || !t.closest("#rh-menu"))) setTimeout(() => { if(open.isConnected !== false) rhMenuSet(open, false); }, 0);
+  });
+  document.addEventListener("keydown", e => {
+    if(!document.querySelector) return;
+    const open = document.querySelector('[data-rhmore][aria-expanded="true"]'); if(!open) return;
+    const m = document.getElementById("rh-menu"); if(!m) return;
+    const items = [...m.querySelectorAll("[role=menuitem]")], i = items.indexOf(document.activeElement);
+    if(e.key === "ArrowDown" || e.key === "ArrowUp"){ e.preventDefault(); items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus(); }
+    else if(e.key === "Home" || e.key === "End"){ e.preventDefault(); items[e.key === "Home" ? 0 : items.length - 1].focus(); }
+    else if(e.key === "Escape"){ e.preventDefault(); rhMenuSet(open, false); open.focus(); }
+    else if(e.key === "Tab") rhMenuSet(open, false);
+  });
+}
+
+// ---------- The three actions under a verdict, in one shape on every report ----------
+// A numbered row each: the action, one short line on why, and the owner or effort as one small muted line. `more`
+// adds the one link under them, "See all N actions": {n, attrs}. Each item: {t, why, meta}, plain text (escaped
+// here), or tHTML/whyHTML when the caller has already built safe markup (glossary hover terms).
+// vactShort keeps a line short: the lead before a colon, the first sentence, then at most `max` words, cut at a
+// clause break (a comma, a semicolon, an "and") where one is close, and marked with an ellipsis when anything was dropped.
+function vactShort(s, max){
+  s = String(s || "").trim(); max = max || 16;
+  const colon = s.indexOf(": "); if(colon > 24) s = s.slice(0, colon);
+  const dot = s.search(/[.!?](\s|$)/); if(dot > 0) s = s.slice(0, dot);
+  const w = s.split(/\s+/); if(w.length <= max) return s;
+  const head = w.slice(0, max).join(" "), c = Math.max(head.lastIndexOf(", "), head.lastIndexOf("; "), head.lastIndexOf(" ("), head.lastIndexOf(" and "));
+  return (c > head.length * .45 ? head.slice(0, c) : head).replace(/[,;:\s]+$/, "") + "…";
+}
+function verdictActionsHTML(items, more){
+  if(!items || !items.length) return "";
+  return `<ol class="firstlist vacts">${items.map(a => `<li><span class="t">${a.tHTML || esc(a.t)}</span>${a.whyHTML || a.why ? `<span class="vact-why">${a.whyHTML || esc(a.why)}</span>` : ""}${a.meta ? `<span class="vact-meta">${esc(a.meta)}</span>` : ""}</li>`).join("")}</ol>`
+    + (more && more.n ? `<button type="button" class="pm-burnlink vact-all" ${more.attrs}>See all ${+more.n || 0} actions ${icon("arrow")}</button>` : "");
 }
 
 // ---------- Handbook chapter link: one shared map, so every report's verdict area can point to the chapter behind it ----------
@@ -545,3 +593,10 @@ function trapFocus(container, e){
 const DETAILS_OPEN = {};
 document.addEventListener("toggle", e => { const d = e.target; if(d && d.matches && d.matches("details.ev-details")) DETAILS_OPEN[hashNow().split("/")[0]] = !!d.open; }, true);
 const detailsOpenAttr = () => DETAILS_OPEN[hashNow().split("/")[0]] ? " open" : "";
+// "See all N actions" under a verdict: draw the report again with Details open (the caller has set its tab to the
+// plan) and bring Details into view
+function detailsShowPlan(render){
+  DETAILS_OPEN[hashNow().split("/")[0]] = true; render();
+  const el = typeof document !== "undefined" && document.querySelector ? document.querySelector("#view details.ev-details") : null;
+  if(el && el.scrollIntoView) el.scrollIntoView({behavior:typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"start"});
+}

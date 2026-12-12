@@ -32,6 +32,7 @@ function jnSync(){ JOURNEY.length = 0; JOURNEY_ALL.filter(s => { try{ return !s.
 jnSync();
 const jnNext = skip => JOURNEY.find(s => s.k !== skip && !s.done());
 function jnGo(k, review){ const s = JOURNEY.find(x => x.k === k); if(!s) return;
+  if(typeof asFlowMark === "function") asFlowMark(s.route === "crisis" ? "tabletop" : s.route);
   if(review && s.review) return s.review();
   if(k === "maturity" && ma.ex){ ma = maInit({stage:ma.stage, lv:{}, done:{}, ex:false, open:"policy"}); store.set("ma", ma); }
   if(k === "coverage" && cv.ex){ cv = {src:null, ex:false, r:{}}; store.set("cv", cv); }

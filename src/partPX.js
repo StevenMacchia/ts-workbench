@@ -513,7 +513,7 @@ function pxSpec(){
     {id:"sevduties", eb:"Severity", title:"How serious was it, and what did it touch?", why:"The same three levels as the incident tabletop. The grade does not depend on this: it is for the document and for sorting the tracker.", kind:"custom", html:pxSevDutiesHTML,
       answered:() => !!px.sev, has:() => !!px.sev},
     {id:"promises", eb:"Promises", title:"What did you promise, and to whom?", why:"Every promise made during an incident is an action with a date. Write them down before they are forgotten.", kind:"custom", opt:true,
-      get next(){ return px.promises.some(p => (p.w || "").trim()) ? "Continue" : "Skip"; }, html:pxPromisesHTML, has:() => px.promises.some(p => (p.w || "").trim())},
+      html:pxPromisesHTML, has:() => px.promises.some(p => (p.w || "").trim())},
     {id:"actions", eb:"Actions", title:"Three changes, each with an owner and a date", why:"Drafted from what failed. Edit them rather than start from nothing. A review that ends with 'be more careful' changes nothing.", kind:"custom",
       html:pxActionsHTML, answered:() => (px.acts || []).some(a => (a.w || "").trim() && a.owner), has:() => (px.acts || []).some(a => (a.w || "").trim() && a.owner)}
   ];
@@ -615,8 +615,9 @@ function renderPostmortem(){
       save:{attrs:'data-px="save"', label:wsSaveLabel("postmortem", px), icon:"save"},
       download:{attrs:'data-px="download"', label:DOWNLOAD_LABEL, icon:"download"},
       tracker:acts.length ? {attrs:'data-px="tracker"', label:SEND_TRACKER_LABEL, icon:"send"} : null,
-      extra:[{attrs:'data-px="legal"', label:"For Legal", icon:"download"}, {attrs:'data-px="slack"', label:"Slack message", icon:"copy"}]
-    }, `<button type="button" class="btn sm" data-px="sharelink">${COPY_LINK_LABEL}</button>`))
+      extra:[{attrs:'data-px="legal"', label:"For Legal", icon:"download"}, {attrs:'data-px="slack"', label:"Slack message", icon:"copy"}],
+      share:{attrs:'data-px="sharelink"', label:COPY_LINK_LABEL}
+    }))
     + `<div class="px-root">${pxReportHTML(px, s, acts)}</div>`;
 }
 
@@ -662,10 +663,10 @@ shareRegister("postmortem", d => {
   px = Object.assign(pxClean(d || {}), {view:"report", shared:true}); pxSave();
 }, PX_BLANK);
 function pxCurStep(){ if(!gdCur || gdCur.k !== "postmortem") return null; const p = gdPos("postmortem"); return gdLive(gdCur)[p.i] || null; }
-// After a typed change inside a custom step: keep Continue and the gaps card honest without redrawing (a redraw would drop the cursor)
+// After a typed change inside a custom step: keep Next, Skip and the gaps card honest without redrawing (a redraw would drop the cursor)
 function pxLive(){
   px.ex = false; pxSave(); const s = pxCurStep(); if(!s || !view.querySelector) return;
-  const nb = view.querySelector('[data-gd="next"]'); if(nb){ nb.disabled = !s.opt && !gdAnswered(s); if(s.opt && nb.childNodes[0] && nb.childNodes[0].nodeType === 3) nb.childNodes[0].nodeValue = s.next + " "; }
+  if(typeof gdNextSync === "function") gdNextSync();
   const g = view.querySelector("#px-gaps"); if(g) g.textContent = pxGapWords();
   const dn = view.querySelector("#px-duty-n"); if(dn) dn.textContent = `Optional · ${px.duties.length} chosen`;
 }

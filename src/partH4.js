@@ -284,12 +284,20 @@ function renderTools(){
 /* ---------- Guided steps: the strip across the top ---------- */
 const AS_BACK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const asInAssessment = () => typeof JOURNEY !== "undefined" && (JOURNEY.some(s => s.done()) || !!store.get("as:start", false));
+// The strip says "Step n of 6 · Your assessment" only while the visitor is working through the assessment: they reached
+// this tool from the assessment page or a step's Continue (jnGo marks the route). Opened from All tools, the sidebar,
+// search or a link, a tool is just itself: "All tools" and its name. Kept for the tab's session, so a reload stays put.
+let asFlowRoute = (() => { try{ return typeof sessionStorage !== "undefined" ? sessionStorage.getItem("tswb:asflow") : null; }catch(e){ return null; } })();
+function asFlowMark(route){ asFlowRoute = route || null; try{ if(typeof sessionStorage !== "undefined"){ if(asFlowRoute) sessionStorage.setItem("tswb:asflow", asFlowRoute); else sessionStorage.removeItem("tswb:asflow"); } }catch(e){} }
+// Called by the router on every navigation: leaving the marked route (anywhere but the assessment page) ends the flow
+function asFlowSeen(name){ if(asFlowRoute && name !== asFlowRoute && name !== "overview") asFlowMark(null); }
+const asInFlow = route => asInAssessment() && !!asFlowRoute && asFlowRoute === route;
 // Where this step sits in the assessment, or just this tool when someone uses it on its own.
 // A tool that isn't one of the six steps (the policy test) shows as the optional part
 function asStepBar(k, pct, help){
   const route = k === "act" ? "plan" : k === "crisis" ? "tabletop" : k;
   k = k === "tabletop" ? "crisis" : k === "plan" ? "act" : k;
-  const J = typeof JOURNEY !== "undefined" ? JOURNEY : [], i = J.findIndex(s => s.k === k), inAs = asInAssessment() && (i >= 0 || k === "policy");
+  const J = typeof JOURNEY !== "undefined" ? JOURNEY : [], i = J.findIndex(s => s.k === k), inAs = asInFlow(route) && (i >= 0 || k === "policy");
   const RL = typeof ROUTE_LABEL !== "undefined" ? ROUTE_LABEL : {}, name = RL[route] || (i >= 0 ? J[i].n : RL[k]) || "", seq = inAs && i >= 0;
   return `<div class="asb"><a class="asb-back" href="#${inAs ? "overview" : "tools"}">${AS_BACK}${inAs ? "Your assessment" : "All tools"}</a>
     <div class="asb-mid"><span>${seq ? `Step ${i + 1} of ${J.length} · ` : inAs ? "Optional · " : ""}<b>${esc(name)}</b></span>

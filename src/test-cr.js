@@ -12,7 +12,7 @@ const body = function(){
   cr = CR_BLANK(); crView = null; gdReset("reporting"); renderReporting(); let h = view.innerHTML; if(bad(h)) throw new Error("blank intro bad: " + where(h));
   eq(/can you remove, preserve and report it/.test(h) && /data-gd="start"/.test(h) && /Answer everything on one page/.test(h), true, "guided intro with the one-page form as an option");
   eq(/Nothing here describes the material, only how to detect, preserve and report it/.test(h), true, "the content rule is stated on the intro");
-  gdGo(gdCur, "start"); eq(/What's the service called\?/.test(view.innerHTML), true, "first question: the name (optional)"); gdGo(gdCur, "next");
+  gdGo(gdCur, "start"); eq(/What's the service called\?/.test(view.innerHTML), true, "first question: the name (optional)"); gdGo(gdCur, "skip");
   eq(/Roughly how many monthly users\?/.test(view.innerHTML), true, "then size"); gdPick(gdCur, "huge"); gdGo(gdCur, "next");
   eq(/Have you handled a case yet\?/.test(view.innerHTML), true, "then cases"); gdPick(gdCur, "none"); gdGo(gdCur, "next");
   eq(/Where are your users, and where are you based\?/.test(view.innerHTML), true, "then markets"); gdGo(gdCur, "next"); eq(/Where are your users/.test(view.innerHTML), true, "markets are required: next does nothing until one is picked");
@@ -47,7 +47,7 @@ const body = function(){
   const s = score(); eq(cr.ex && cr.svc === "Pixelry", true, "example loaded"); eq(s.pct > 0 && s.pct < 100 && s.crit > 0, true, "the example is partway there with critical gaps: " + s.pct + "%");
   eq(gaps().includes("p_1y") && gaps().includes("r_owner") && gaps().includes("l_verify") && gaps().includes("r_uk"), true, "Pixelry's gaps: one-year preservation, out-of-hours cover, the call-back check, the UK route");
   eq(/This is an example/.test(h) && /The US reporting duty applies/.test(h) && /Read the chapter/.test(h) && /Memo for Legal/.test(h), true, "example banner, verdict, chapter link and header actions");
-  eq((h.match(/<li><b>/g) || []).length, 3, "three actions under the verdict");
+  eq(((h.match(/<ol class="firstlist vacts">([\s\S]*?)<\/ol>/) || ["", ""])[1].match(/<li>/g) || []).length, 3, "three actions under the verdict");
   ["duties", "drafts", "reqs"].forEach(t => { cr.tab = t; renderReporting(); if(bad(view.innerHTML)) throw new Error(t + " tab bad: " + where(view.innerHTML)); });
   cr.tab = "duties"; renderReporting(); eq((view.innerHTML.match(/class="card cr-duty"/g) || []).length, 3, "three duty cards for US, UK and EU");
   CR_DRAFTS.forEach(([k]) => { cr.draft = k; renderReporting(); if(bad(view.innerHTML)) throw new Error("draft " + k + " bad: " + where(view.innerHTML)); });

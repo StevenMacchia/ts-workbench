@@ -27,7 +27,11 @@ const body = function(){
   // hand-offs name the next step, or offer the pack when done
   eq(/Turn gaps into a plan/.test(journeyNextHTML("crisis")), true, "tabletop hands off to the tracker step");
   renderMaturity(); h = view.innerHTML; eq(/Next in your program review/.test(h), true, "maturity plan hands off");
-  renderCoverage(); eq(/Back to your assessment/.test(view.innerHTML) && /Step 4 of [0-9]/.test(view.innerHTML), true, "coverage returns to the assessment");
+  // the strip says which step this is only inside the assessment flow; opened on its own a tool is just itself
+  asFlowMark(null); location.hash = "#coverage"; renderCoverage(); eq(/Step 4 of [0-9]/.test(view.innerHTML), false, "coverage opened on its own: no step count");
+  eq(/class="asb-back" href="#tools">[\s\S]*?All tools<\/a>/.test(view.innerHTML), true, "coverage opened on its own: back to All tools");
+  { const gr = goRoute; goRoute = () => {}; jnGo("coverage"); goRoute = gr; } renderCoverage(); eq(/Back to your assessment/.test(view.innerHTML) && /Step 4 of [0-9]/.test(view.innerHTML), true, "coverage reached from the assessment returns to it");
+  asFlowSeen("tools"); renderCoverage(); eq(/Step 4 of [0-9]/.test(view.innerHTML), false, "leaving for another page ends the flow");
   store.set("tk:used", true); eq(jnNext(), undefined, "all done");
   eq(/Leadership pack/.test(journeyNextHTML("coverage")), true, "complete review offers the pack");
   renderOverview(); h = view.innerHTML; eq(/All 8 steps done/.test(h) && /class="card as-complete"/.test(h), true, "a finished assessment offers the plan first");
