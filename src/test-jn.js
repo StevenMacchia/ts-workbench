@@ -28,10 +28,14 @@ const body = function(){
   eq(/Turn gaps into a plan/.test(journeyNextHTML("crisis")), true, "tabletop hands off to the tracker step");
   renderMaturity(); h = view.innerHTML; eq(/Next in your program review/.test(h), true, "maturity plan hands off");
   // the strip says which step this is only inside the assessment flow; opened on its own a tool is just itself
-  asFlowMark(null); location.hash = "#coverage"; renderCoverage(); eq(/Step 4 of [0-9]/.test(view.innerHTML), false, "coverage opened on its own: no step count");
-  eq(/class="asb-back" href="#tools">[\s\S]*?All tools<\/a>/.test(view.innerHTML), true, "coverage opened on its own: back to All tools");
-  { const gr = goRoute; goRoute = () => {}; jnGo("coverage"); goRoute = gr; } renderCoverage(); eq(/Back to your assessment/.test(view.innerHTML) && /Step 4 of [0-9]/.test(view.innerHTML), true, "coverage reached from the assessment returns to it");
-  asFlowSeen("tools"); renderCoverage(); eq(/Step 4 of [0-9]/.test(view.innerHTML), false, "leaving for another page ends the flow");
+  // (the strip comes from asStepBar, which the real page header draws above every tool; this harness stubs that header)
+  const strip = () => asStepBar("coverage", 100, true);
+  asFlowMark(null); location.hash = "#coverage"; renderCoverage(); eq(/Step 4 of [0-9]/.test(strip()), false, "coverage opened on its own: no step count");
+  eq(/class="asb-back" href="#tools">[\s\S]*?All tools<\/a>/.test(strip()), true, "coverage opened on its own: back to All tools");
+  { const gr = goRoute; goRoute = () => {}; jnGo("coverage"); goRoute = gr; } renderCoverage();
+  eq(/Your assessment/.test(strip()) && /Step 4 of [0-9]/.test(strip()), true, "coverage reached from the assessment: the strip names the step and leads back");
+  eq(/class="ev-details ev-next"[\s\S]*(Next in your program review|Program review complete)/.test(view.innerHTML), true, "and the report hands off to the next step, folded under Details");
+  asFlowSeen("tools"); renderCoverage(); eq(/Step 4 of [0-9]/.test(strip()), false, "leaving for another page ends the flow");
   store.set("tk:used", true); eq(jnNext(), undefined, "all done");
   eq(/Leadership pack/.test(journeyNextHTML("coverage")), true, "complete review offers the pack");
   renderOverview(); h = view.innerHTML; eq(/All 8 steps done/.test(h) && /class="card as-complete"/.test(h), true, "a finished assessment offers the plan first");

@@ -222,31 +222,46 @@ function vdResultsRender(){
   const {sorted, top} = vdRank(), all = sorted.every(x => x.done), bench = vdBenchRange();
   const tie = all ? vdTie() : null;
   const headline = !all ? "Finish scoring to see who wins" : top ? (tie ? `${vdNames(tie.map(x => x.v.name))} tie at ${top.score.toFixed(2)}` : `${top.v.name} comes out ahead`) : "No vendor clears the minimums";
-  const failed = (tie ? [{t:"Break the tie on the criterion you weight most", sub:"Look at which vendor scores higher on it, and ask each one for evidence on that criterion."}] : []).concat(sorted.filter(x => x.flags.length).map(x => ({t:x.v.name, sub:`Fails the minimum on ${x.flags.map(f => f.n.toLowerCase()).join(" and ")}.`})));
-  view.innerHTML = `<div class="gd cvr-page" style="--tc:var(--t-vd)">${asStepBar("vendors", 100, true)}<span class="toast" id="vx-toast" role="status" aria-live="polite"></span>
+  // The rows are the ranking, in rank order: the vendor, then its score and whether it meets every minimum (a vendor that
+  // fails one ranks after those that don't, whatever its score). Tied leaders say so and how to break it.
+  const inTie = x => !!tie && tie.some(t => t.v === x.v);
+  const ranking = sorted.slice(0, 4).map(x => ({t:x.v.name, meta:!x.done ? `${x.score.toFixed(2)} of 5 so far · still being scored`
+    : `${x.score.toFixed(2)} of 5 · ${x.flags.length ? `fails the minimum on ${x.flags.map(f => f.n.toLowerCase()).join(" and ")}` : inTie(x) ? "ties for first: break it on the criterion you weight most" : "meets every minimum"}`}));
+  // One verdict sentence with the grade, the ranking as two-line rows, then Details holding the live ranking, the reasons and
+  // every score. The header row carries the actions: Edit answers, Download, and the More menu.
+  const verdict = headline + (all && top && !tie ? `, at ${top.score.toFixed(2)} out of 5` : "") + ".";
+  const actions = reportHeaderActions({
+    edit:{attrs:'data-vd="page"', label:EDIT_ANSWERS_LABEL},
+    download:DL ? {attrs:'id="vx-dl"', label:DOWNLOAD_LABEL, icon:"download"} : {attrs:'id="vx-copy"', label:COPY_LABEL, icon:"copy"},
+    share:{attrs:'id="vx-sharelink"', label:COPY_LINK_LABEL},
+    save:{attrs:'id="vx-save"', label:wsSaveLabel("vendors", vx), icon:"save"},
+    reset:{attrs:'id="vx-own"', label:START_OVER_LABEL},
+    example:{attrs:'id="vx-reset"', label:SEE_EXAMPLE_LABEL},
+    extra:DL ? [{attrs:'id="vx-copy"', label:COPY_LABEL, icon:"copy"}] : []
+  });
+  view.innerHTML = headCompact("Vendor scorecard", all ? "Scorecard complete" : "Scorecard in progress", actions) + `<div class="gd cvr-page vd-report" style="--tc:var(--t-vd)"><span class="toast" id="vx-toast" role="status" aria-live="polite"></span>
     ${vx.shared ? shareBannerHTML('id="vx-unshare"') : ""}
-    <div class="cvr">
-      <div class="card vd-railc cvr-radar">${vdRailHTML()}</div>
-      <div class="cvr-side"><span class="as-eb">${all ? "Scorecard complete" : "Scorecard in progress"}</span><div class="verdict-row" aria-live="polite"><h1>${esc(headline)}</h1>${all && top ? gradeBadge(top.score / 5 * 100, "The winning vendor's weighted score out of 5, as a percentage") : ""}</div><div class="cvr-sum vd-why">${vdWhy()}</div>
-        ${bench ? `<p class="bench-line">Typical range among the three built-in example vendors: ${bench.min.toFixed(2)}–${bench.max.toFixed(2)} out of 5</p>` : ""}
-        ${failed.length ? `<ol class="pk-list gd-vacts">${failed.slice(0, 3).map(a => `<li><b>${esc(a.t)}.</b> ${esc(a.sub)}</li>`).join("")}</ol>` : ""}
-        <div class="cvr-a"><button type="button" class="btn" data-vd="page">Change scores or weights</button><button type="button" class="btn" id="vx-save">${icon("save")}${wsSaveLabel("vendors", vx)}</button>${DL ? `<button type="button" class="btn primary" id="vx-dl"><svg><use href="#i-download"/></svg>Download</button>` : ""}<button type="button" class="btn" id="vx-copy">${icon("copy")}Copy</button><button type="button" class="btn" id="vx-sharelink">Copy link</button></div>
-        <div class="cvr-more"><button type="button" class="ov-link" id="vx-reset">See an example</button><button type="button" class="ov-link" id="vx-own">Start over</button></div></div>
-    </div>
+    <div class="card pol-sum tr-sum"><div class="tr-ring vd-ring"><b>${top ? top.score.toFixed(2) : "–"}</b><span>of 5</span></div>
+      <div><div class="verdict-row" aria-live="polite"><h2 class="pol-verdict">${esc(verdict)}</h2>${all && top ? gradeBadge(top.score / 5 * 100, "The winning vendor's weighted score out of 5, as a percentage") : ""}</div></div></div>
+    ${verdictActionsHTML(ranking)}
     ${chapterLinkHTML("vendors")}
-    <details class="ev-details"><summary>Details <span class="note">Every criterion, scored for every vendor</span></summary>
+    <details class="ev-details"${detailsOpenAttr()}><summary>Details <span class="note">The ranking, why, and every criterion scored for every vendor</span></summary>
+    <div class="rep-glance"><div class="cvr-sum vd-why">${vdWhy()}</div>
+      ${bench ? `<p class="bench-line">Typical range among the three built-in example vendors: ${bench.min.toFixed(2)}–${bench.max.toFixed(2)} out of 5</p>` : ""}</div>
+    <div class="card vd-railc vd-rank">${vdRailHTML()}</div>
     <div class="ma-rh" style="margin-top:28px"><h4>Every score</h4></div>${vdResultHTML().replace(/^<div class="card vd-why">[\s\S]*?<\/div>\s*/, "")}
     </details>
     <p class="note cvr-note">Compare any two to four vendors. Scores are yours; the rubric only says what each number should mean.</p>
   </div>`;
-  $("#vx-save").onclick = () => { const msg = wsSaveTool("vendors", vx, vendorsTitle(vx)); renderVendors(); flashIn($("#vx-toast"), msg); };
-  $("#vx-sharelink").onclick = () => shareCopy("vendors", vx, {vendors:vx.vendors.map(v => ({name:v.name})), top:top ? top.v.name : null, score:top ? top.score : null}, $("#vx-toast"));
+  const on = (sel, fn) => { const el = $(sel); if(el) el.onclick = fn; };
+  on("#vx-save", () => { const msg = wsSaveTool("vendors", vx, vendorsTitle(vx)); renderVendors(); flashIn($("#vx-toast"), msg); });
+  on("#vx-sharelink", () => shareCopy("vendors", vx, {vendors:vx.vendors.map(v => ({name:v.name})), top:top ? top.v.name : null, score:top ? top.score : null}, $("#vx-toast")));
   const us = document.getElementById("vx-unshare"); if(us) us.onclick = () => { vx.shared = false; vdSave(); const msg = wsSaveTool("vendors", vx, vendorsTitle(vx)); renderVendors(); flashIn($("#vx-toast"), msg); };
-  $("#vx-own").onclick = vdOwn; $("#vx-reset").onclick = vdExample;
-  const vdl = $("#vx-dl"); if(vdl) vdl.onclick = () => offerFile("ts-vendor-scorecard.md", vdMarkdown(), vdMarkdown(), $("#vx-toast"));
-  const vcp = $("#vx-copy"); if(vcp) vcp.onclick = () => copyText(vdMarkdown(), $("#vx-toast"));
+  on("#vx-own", vdOwn); on("#vx-reset", vdExample);
+  on("#vx-dl", () => offerFile("ts-vendor-scorecard.md", vdMarkdown(), vdMarkdown(), $("#vx-toast")));
+  on("#vx-copy", () => copyText(vdMarkdown(), $("#vx-toast")));
   const pb = view.querySelector && view.querySelector('[data-vd="page"]'); if(pb) pb.onclick = () => { vdView = "page"; renderVendors(); window.scrollTo(0, 0); focusQuiet(document.querySelector("#view h1")); };
-  const nm = $("#vx-norm"); if(nm) nm.onclick = () => { vdNormalize(); vdSave(); renderVendors(); };
+  on("#vx-norm", () => { vdNormalize(); vdSave(); renderVendors(); });
 }
 function renderVendors(){
   const m = vdMode();

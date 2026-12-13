@@ -49,6 +49,11 @@ const body = function(){
   ma = maExample(); renderMaturity(); h = view.innerHTML;
   if(bad(h)) throw new Error("example plan has bad values: " + where(h));
   eq(/id="ma-plan"/.test(h) && /Your maturity plan/.test(h), true, "example opens the plan"); eq(/type="date"|data-madue|due date/i.test(h), false, "no due dates on the roadmap"); eq(/This is an example/.test(h), true, "example is labelled");
+  { const top = h.slice(h.indexOf('id="ma-plan"'), h.indexOf('class="ev-details"'));
+    eq(/class="pol-verdict">Level 2\.3 of 5, developing: /.test(top) && /class="grade/.test(top), true, "the plan opens on one verdict sentence with the grade");
+    eq((top.match(/<li>/g) || []).length, 3, "then three gap rows"); eq(/<span class="vact-meta">[^<]+ · level \d of \d target<\/span>/.test(top), true, "each row: the step, then the area and how far below target");
+    eq(/data-ma="allplan">See all \d+ actions/.test(top), true, "one link to the full roadmap");
+    eq(/Next up|Your maturity plan|ma-band-p|ma-snapq/.test(top), false, "the next-up line, the explanation and the progress bar sit inside Details"); }
   eq(maScore(ma), 2.3, "score counts the finished crisis steps"); eq(maLevelOf(ma, "crisis"), 2, "crisis moved up");
   const gaps = maGaps(ma); eq(gaps.map(g => g.a.k).join(","), "compliance,crisis,detection,quality,measurement", "gaps from current levels");
   const road = maRoadmap(ma); eq(road.length, 7, "roadmap planned from the baseline"); eq(road[0].done, true, "finished step shows as reached");

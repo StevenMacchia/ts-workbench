@@ -190,8 +190,7 @@ function renderReport(r){
 function pmNextStepsHTML(r){
   const jn = pm.example || typeof journeyNextHTML !== "function" ? "" : journeyNextHTML("premortem");
   const inner = (typeof rxBuildHTML === "function" ? rxBuildHTML(r) : "") + (typeof loopCardHTML === "function" ? loopCardHTML(r) : "") + jn;
-  if(!inner.trim()) return "";
-  return `<details class="ev-details ev-next pm-next"${typeof detailsOpenAttr === "function" ? detailsOpenAttr("next") : ""}><summary>Next steps <span class="note">${jn ? "Starter files, drills, metrics and your next assessment step" : "Starter files, drills and metrics for these risks"}</span></summary>${inner}</details>`;
+  return nextStepsHTML(inner, jn ? "Starter files, drills, metrics and your next assessment step" : "Starter files, drills and metrics for these risks");
 }
 /* ---------- Risk burn-down: risk before safeguards, what's left now, and the path through the launch plan ---------- */
 // Total risk if the given safeguards were in place, by the same rule as assess()

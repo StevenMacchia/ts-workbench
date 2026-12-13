@@ -594,6 +594,12 @@ const DETAILS_OPEN = {};
 // A second disclosure under Details (the pre-mortem's Next steps, class ev-next) keeps its own state under "<route>:next".
 document.addEventListener("toggle", e => { const d = e.target; if(d && d.matches && d.matches("details.ev-details")) DETAILS_OPEN[hashNow().split("/")[0] + (d.classList && d.classList.contains("ev-next") ? ":next" : "")] = !!d.open; }, true);
 const detailsOpenAttr = k => DETAILS_OPEN[hashNow().split("/")[0] + (k ? ":" + k : "")] ? " open" : "";
+// Next steps: what comes after a report (starter files, the cards that put it to work, the assessment's next step),
+// folded under Details in its own disclosure so the report ends at Details. It keeps its own open state ("<route>:next").
+function nextStepsHTML(inner, summary){
+  if(!inner || !String(inner).trim()) return "";
+  return `<details class="ev-details ev-next"${detailsOpenAttr("next")}><summary>Next steps <span class="note">${esc(summary)}</span></summary>${inner}</details>`;
+}
 // "See all N actions" under a verdict: draw the report again with Details open (the caller has set its tab to the
 // plan) and bring Details into view
 function detailsShowPlan(render){

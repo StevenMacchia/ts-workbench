@@ -251,27 +251,33 @@ function maProgressTabHTML(){
 function maPlanHTML(){
   const sc = maScore(ma), pr = maProgress(ma), gaps = maGaps(ma), hist = ma.hist.slice().sort((a, b) => a.t - b.t), prev = hist[hist.length - 1], nx = maNextItem(ma);
   const tabs = MA_TABS.map(([k, n]) => `<button type="button" role="tab" aria-selected="${ma.tab === k}" data-matab="${k}">${n}${k === "roadmap" ? ` <span class="mono">${pr.stepsDone}/${pr.steps.length}</span>` : k === "progress" && hist.length ? ` <span class="mono">${hist.length}</span>` : ""}</button>`).join("");
-  const topGaps = gaps.slice(0, 3).map(g => ({t:g.a.n, sub:`Level ${g.cur} of ${g.tgt} target: ${(nx && nx.s.a.k === g.a.k ? nx.text : g.a.next[g.cur - 1][0])}`}));
-  return `<section class="card ma-band">
+  // The top of the plan: the level and one verdict sentence with the grade, then the three biggest gaps as two-line rows
+  // (the step to take, then the area and how far below target it is), one link to the full roadmap, then Details
+  const rated = MA_AREAS.filter(a => ma.lv[a.k]).length, stage = maStage().n.toLowerCase();
+  const verdict = `Level ${sc.toFixed(1)} of 5, ${maLevelName(sc).toLowerCase()}: ${gaps.length ? `${gaps.length} of ${rated} area${rated === 1 ? "" : "s"} below the target for ${stage} programs` : `every rated area meets the target for ${stage} programs`}.`;
+  const items = gaps.slice(0, 3).map(g => ({t:(nx && nx.s.a.k === g.a.k ? nx.text : g.a.next[g.cur - 1][0]).replace(/\.$/, ""), meta:`${g.a.n} · level ${g.cur} of ${g.tgt} target`}));
+  return `<section class="card pol-sum tr-sum ma-top"><div class="tr-ring ma-ring"><b>${sc.toFixed(1)}</b><span>of 5</span></div>
+      <div><div class="verdict-row" aria-live="polite"><h2 class="pol-verdict">${esc(verdict)}</h2>${gradeBadge(sc / 5 * 100, "Average level across your eight areas, out of 5, shown as a percentage")}</div></div></section>
+    ${verdictActionsHTML(items, pr.items > items.length ? {n:pr.items, attrs:'data-ma="allplan"'} : null)}
+    ${chapterLinkHTML("maturity")}
+    <details class="ev-details"${detailsOpenAttr()}><summary>Details <span class="note">Where you stand, radar, by area, roadmap and progress</span></summary>
+    <section class="card ma-band">
       ${nx ? `<p class="ma-band-next" style="grid-column:1/-1"><span>Next up</span>${esc(nx.s.a.n)}: ${esc(nx.text)}</p>` : ""}
       <div class="ma-band-l">
         <span class="ma-band-k">Your maturity plan · ${esc(maStage().n)}</span>
         <div class="ma-score big"><b class="mono">${sc.toFixed(1)}</b><span class="note">/ 5</span><span class="pill ma-pill">${maLevelName(sc)}</span></div>
-        <div class="ma-band-t verdict-row" aria-live="polite">${maWhy()}${gradeBadge(sc / 5 * 100, "Average level across your eight areas, out of 5, shown as a percentage")}</div>
+        <div class="ma-band-t">${maWhy()}</div>
         ${maBenchScore() !== null && !ma.ex ? `<p class="bench-line">Typical for a growing company like the built-in example: level ${maBenchScore().toFixed(1)} of 5</p>` : ""}
-        ${topGaps.length ? `<ol class="pk-list ma-band-acts">${topGaps.map(a => `<li><b>${esc(a.t)}.</b> ${esc(a.sub)}</li>`).join("")}</ol>` : ""}
         <div class="ma-band-p"><div class="ma-prog-t"><span>${pr.done} of ${pr.items} actions done${pr.gained ? ` · ${pr.gained} level${pr.gained === 1 ? "" : "s"} gained` : ""}</span><span>${gaps.length ? `${gaps.length} below target` : "All on target"}</span></div>
           <div class="vd-bar"><i style="width:${pr.items ? pr.done / pr.items * 100 : 100}%"></i></div></div>
       </div>
     </section>
-    ${chapterLinkHTML("maturity")}
     ${maAllRated(ma) && !hist.length && !ma.ex ? `<div class="banner ma-snapq"><span><strong>All ${MA_AREAS.length} areas rated.</strong> Save a snapshot now, so the next time you check in you can show how far you've come.</span><button type="button" class="btn sm primary" data-ma="snapshot"><svg><use href="#i-save"/></svg>Save a snapshot</button></div>` : ""}
-    <details class="ev-details"${detailsOpenAttr()}><summary>Details <span class="note">Radar, by area, roadmap and progress</span></summary>
     <div class="card ma-band-r ma-band-radc">${maRadar(ma, true, prev)}${maLegend(ma, prev)}</div>
     <div class="segs ma-tabs" role="tablist" aria-label="Your plan">${tabs}</div>
     <div id="ma-tab" role="tabpanel">${ma.tab === "areas" ? maAreaTabHTML() : ma.tab === "progress" ? maProgressTabHTML() : `<p class="note ma-tabnote">Tick items off as you finish them. When both are done, that area moves up a level on the radar.</p>${maRoadmapHTML()}`}</div>
     </details>
-    ${ma.ex ? "" : typeof journeyNextHTML === "function" ? journeyNextHTML("maturity") : ""}`;
+    ${ma.ex || typeof journeyNextHTML !== "function" ? "" : nextStepsHTML(journeyNextHTML("maturity"), "Your next assessment step")}`;
 }
 function maResultHTML(){
   return `<div class="ma-res"><div class="card ma-sum"><div class="ma-sum-t">${maWhy()}</div>${maScaleHTML()}</div>${maStandHTML()}</div>
@@ -316,29 +322,18 @@ function maNextOpen(i){
   const order = MA_AREAS.map((a, j) => j).slice(i + 1).concat(MA_AREAS.map((a, j) => j).slice(0, i));
   const nx = order.find(j => !ma.lv[MA_AREAS[j].k]); return nx === undefined ? null : nx;
 }
-// A non-interactive peek at the finished example plan, below the intro card. Builds the example in a
-// throwaway copy of the module's state, renders the real plan markup from it, then puts the visitor's
-// own state back exactly as it was
-function maPreviewHTML(){
-  const saved = ma;
-  try{
-    ma = maExample();
-    return `<div class="gd-preview"><div class="gd-preview-frame" inert aria-hidden="true"><div class="ma-plan">${maPlanHTML()}</div></div>
-      <div class="gd-preview-fade"><div class="gd-preview-cta"><button type="button" class="btn primary sm" data-ma="example">See the full example</button><span class="note">Or start yours above</span></div></div></div>`;
-  }catch(e){ return ""; }
-  finally{ ma = saved; }
-}
+const MA_TIME = "About 5 minutes";   // the one time estimate, also the assessment step's (JOURNEY min:5)
+// The one start screen, the same shape as every guided tool's (gdIntroHTML): the name, one line, Start with the time
+// beside it, quiet ways in with the finished example first. The facts row and the faded example preview are gone.
 function maIntroHTML(){
-  const rated = MA_AREAS.filter(a => ma.lv[a.k]).length, o = typeof orgGet === "function" ? orgGet() : {};
-  return `<div class="gd-w gd-intro">
+  const rated = MA_AREAS.filter(a => ma.lv[a.k]).length;
+  return `<div class="gd-w gd-intro gd-one">
     <span class="gd-tool">${tileHTML("steps", "assess", "sm")}Program maturity</span>
     <h1>How strong is your Trust &amp; Safety program?</h1>
     <p class="gd-lead">Eight areas, one question each. Then a score, the gaps for your size, a roadmap.</p>
-    <div class="gd-facts"><div>${gdFactTile(0, "assess")}<b>About 5 minutes</b><span>One area at a time. Stop whenever you like.</span></div><div>${gdFactTile(1, "assess")}<b>${MA_AREAS.length} areas</b><span>From policy and detection to crisis response and reviewer wellbeing.</span></div>
-      <div>${gdFactTile(2, "assess")}<b>Targets for your size</b><span>${o.stage ? `Set for ${esc(orgStageName(o.stage).toLowerCase())} programs, from your company profile.` : "You'll pick your size first."}</span></div></div>
-    <div class="gd-a"><button type="button" class="btn primary gd-cta" data-mag="${rated ? "resume" : "start"}">${rated ? `Pick up where you left off (${rated} of ${MA_AREAS.length})` : "Start"} ${icon("arrow")}</button></div>
-    <div class="gd-alt"><span>Other ways in:</span><button type="button" class="ov-link" data-mag="page">Fill everything in on one page</button><button type="button" class="ov-link" data-ma="example">See a finished example</button></div>
-  </div>${maPreviewHTML()}`;
+    <div class="gd-a"><button type="button" class="btn primary gd-cta" data-mag="${rated ? "resume" : "start"}">${rated ? `Pick up where you left off (${rated} of ${MA_AREAS.length})` : "Start"} ${icon("arrow")}</button><span class="gd-time">${MA_TIME}</span></div>
+    <div class="gd-alt"><button type="button" class="ov-link" data-ma="example">See a finished example</button><button type="button" class="ov-link" data-mag="page">Fill everything in on one page</button></div>
+  </div>`;
 }
 function maStageStepHTML(){
   const o = typeof orgGet === "function" ? orgGet() : {}, fromOrg = !ma.stageSet && o.stage === ma.stage;
@@ -506,6 +501,7 @@ function bindMaturity(){
       case "sharelink": return shareCopy("maturity", ma, {stage:ma.stage, score:maScore(ma)}, $("#ma-toast"));
       case "unshare": { ma.shared = false; maSave(); const msg = wsSaveTool("maturity", ma, maTitle(ma)); renderMaturity(); return flashIn($("#ma-toast"), msg); }
       case "edit": ma.edit = true; ma.open = null; maSave(); renderMaturity(); return window.scrollTo(0, 0);
+      case "allplan": ma.tab = "roadmap"; maSave(); return detailsShowPlan(renderMaturity);
       case "snapshot": { const lv = Object.fromEntries(MA_AREAS.map(a => [a.k, maLevelOf(ma, a.k)])), today = new Date().toDateString();
         ma.hist = ma.hist.filter(h => new Date(h.t).toDateString() !== today).concat([{t:Date.now(), stage:ma.stage, lv}]); maSave(); maRefresh([]);
         return gsay(`Snapshot saved: level ${maScore(ma).toFixed(1)} on ${maDate(Date.now())}`); }

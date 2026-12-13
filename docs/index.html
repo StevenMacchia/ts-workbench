@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tzHbwBwOYWOvufDQ9T4+gnwaFDr3Iao/97dSiaUMQjA=' 'sha256-AiVx75xs7yJMbcRhcuaIlFYgSAZ1hboYT7RP0r5/EEE=' https://static.cloudflareinsights.com https://cdn.jsdelivr.net 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://stevenmacchia.com https://cloudflareinsights.com https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tzHbwBwOYWOvufDQ9T4+gnwaFDr3Iao/97dSiaUMQjA=' 'sha256-kTEjcUwkxBuqvllu3377SoDePKZM7pFvTySC0TGCglc=' https://static.cloudflareinsights.com https://cdn.jsdelivr.net 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://stevenmacchia.com https://cloudflareinsights.com https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>T&amp;S Workbench: free Trust &amp; Safety tools</title>
 <meta name="description" content="Free, private tools for Trust &amp; Safety and product teams: abuse pre-mortems, incident tabletops, a metrics framework, vendor scoring, program maturity, a coverage radar and AI assistants. Built by Steven Macchia.">
@@ -5845,8 +5845,8 @@ details.ev-details[open] > summary{margin-bottom:12px}
 .starthere .verdict-row{gap:14px;flex-wrap:nowrap;align-items:center}
 .starthere .verdict-row .lead{margin:0;font-size:17px;line-height:1.5}
 .starthere .verdict-row .grade{flex:none;margin:0}
-.pm-details > .card,.pm-details > .pm-sum,.pm-next > .card{margin-top:14px}
-.ev-details.pm-next{border-top:0;padding-top:0;margin-top:0}
+.pm-details > .card,.pm-details > .pm-sum,.ev-next > .card{margin-top:14px}
+.ev-details.ev-next{border-top:0;padding-top:0;margin-top:0}
 .pm-answers h3{font-size:16px}
 .pm-sum .note,.pm-sum .bench-line{margin:0}
 
@@ -5855,15 +5855,27 @@ details.ev-details[open] > summary{margin-bottom:12px}
 .rep-glance .note,.rep-glance .bench-line{margin:0}
 .rep-glance .eyebrow{display:block}
 
+/* round 2: maturity, coverage and vendors take the readiness reports' summary card (ring, verdict, grade) */
+.ma-ring{border-color:color-mix(in oklab, var(--t-ma) 35%, var(--sunk))}
+.cv-ring{border-color:color-mix(in oklab, var(--t-cv) 35%, var(--sunk))}
+.cv-ring.crit{border-color:color-mix(in oklab, var(--crit) 35%, var(--sunk))}
+.cv-ring.high{border-color:color-mix(in oklab, var(--high) 40%, var(--sunk))}
+.cv-ring.good{border-color:color-mix(in oklab, var(--good) 40%, var(--sunk))}
+.vd-ring{border-color:color-mix(in oklab, var(--t-vd) 35%, var(--sunk))}
+.cv-ring b,.vd-ring b,.ma-ring b{color:var(--ink)}
+.ma-top,.cv-report > .pol-sum,.vd-report > .pol-sum{margin-bottom:14px}
+.vd-rank{margin-top:14px;max-width:620px}
+.ev-details > .ma-band{margin-top:14px}
+
 @media (max-width:640px){
   .pagehead .headmeta:has(.rh-more){flex-wrap:wrap;row-gap:6px}
   .starthere .card-b{padding:18px 16px}
   .starthere .verdict-row{flex-wrap:wrap}
   .starthere .verdict-row .lead{font-size:16px}
   .gd-one .gd-a{flex-direction:column;align-items:stretch}
-  .cp-report .pol-sum.tr-sum{grid-template-columns:minmax(0,1fr);gap:8px}
-  .cp-report .tr-sum .pol-verdict{font-size:19px}
-  .cp-report .tr-sum .verdict-row .grade{margin-left:0}
+  .cp-report .pol-sum.tr-sum,.ma-top.tr-sum,.cv-report > .pol-sum.tr-sum,.vd-report > .pol-sum.tr-sum,.tr-report > .pol-sum.tr-sum,.px-report > .pol-sum.tr-sum{grid-template-columns:minmax(0,1fr);gap:8px}
+  .cp-report .tr-sum .pol-verdict,.ma-top .pol-verdict,.cv-report .tr-sum .pol-verdict,.vd-report .tr-sum .pol-verdict,.tr-report > .tr-sum .pol-verdict{font-size:19px}
+  .cp-report .tr-sum .verdict-row .grade,.ma-top .verdict-row .grade,.cv-report .tr-sum .verdict-row .grade,.vd-report .tr-sum .verdict-row .grade,.tr-report > .tr-sum .verdict-row .grade{margin-left:0}
   .gd-one .gd-time{text-align:center}
 }
 </style>
@@ -6768,6 +6780,12 @@ const DETAILS_OPEN = {};
 // A second disclosure under Details (the pre-mortem's Next steps, class ev-next) keeps its own state under "<route>:next".
 document.addEventListener("toggle", e => { const d = e.target; if(d && d.matches && d.matches("details.ev-details")) DETAILS_OPEN[hashNow().split("/")[0] + (d.classList && d.classList.contains("ev-next") ? ":next" : "")] = !!d.open; }, true);
 const detailsOpenAttr = k => DETAILS_OPEN[hashNow().split("/")[0] + (k ? ":" + k : "")] ? " open" : "";
+// Next steps: what comes after a report (starter files, the cards that put it to work, the assessment's next step),
+// folded under Details in its own disclosure so the report ends at Details. It keeps its own open state ("<route>:next").
+function nextStepsHTML(inner, summary){
+  if(!inner || !String(inner).trim()) return "";
+  return `<details class="ev-details ev-next"${detailsOpenAttr("next")}><summary>Next steps <span class="note">${esc(summary)}</span></summary>${inner}</details>`;
+}
 // "See all N actions" under a verdict: draw the report again with Details open (the caller has set its tab to the
 // plan) and bring Details into view
 function detailsShowPlan(render){
@@ -8023,8 +8041,7 @@ function renderReport(r){
 function pmNextStepsHTML(r){
   const jn = pm.example || typeof journeyNextHTML !== "function" ? "" : journeyNextHTML("premortem");
   const inner = (typeof rxBuildHTML === "function" ? rxBuildHTML(r) : "") + (typeof loopCardHTML === "function" ? loopCardHTML(r) : "") + jn;
-  if(!inner.trim()) return "";
-  return `<details class="ev-details ev-next pm-next"${typeof detailsOpenAttr === "function" ? detailsOpenAttr("next") : ""}><summary>Next steps <span class="note">${jn ? "Starter files, drills, metrics and your next assessment step" : "Starter files, drills and metrics for these risks"}</span></summary>${inner}</details>`;
+  return nextStepsHTML(inner, jn ? "Starter files, drills, metrics and your next assessment step" : "Starter files, drills and metrics for these risks");
 }
 /* ---------- Risk burn-down: risk before safeguards, what's left now, and the path through the launch plan ---------- */
 // Total risk if the given safeguards were in place, by the same rule as assess()
@@ -12521,31 +12538,46 @@ function vdResultsRender(){
   const {sorted, top} = vdRank(), all = sorted.every(x => x.done), bench = vdBenchRange();
   const tie = all ? vdTie() : null;
   const headline = !all ? "Finish scoring to see who wins" : top ? (tie ? `${vdNames(tie.map(x => x.v.name))} tie at ${top.score.toFixed(2)}` : `${top.v.name} comes out ahead`) : "No vendor clears the minimums";
-  const failed = (tie ? [{t:"Break the tie on the criterion you weight most", sub:"Look at which vendor scores higher on it, and ask each one for evidence on that criterion."}] : []).concat(sorted.filter(x => x.flags.length).map(x => ({t:x.v.name, sub:`Fails the minimum on ${x.flags.map(f => f.n.toLowerCase()).join(" and ")}.`})));
-  view.innerHTML = `<div class="gd cvr-page" style="--tc:var(--t-vd)">${asStepBar("vendors", 100, true)}<span class="toast" id="vx-toast" role="status" aria-live="polite"></span>
+  // The rows are the ranking, in rank order: the vendor, then its score and whether it meets every minimum (a vendor that
+  // fails one ranks after those that don't, whatever its score). Tied leaders say so and how to break it.
+  const inTie = x => !!tie && tie.some(t => t.v === x.v);
+  const ranking = sorted.slice(0, 4).map(x => ({t:x.v.name, meta:!x.done ? `${x.score.toFixed(2)} of 5 so far · still being scored`
+    : `${x.score.toFixed(2)} of 5 · ${x.flags.length ? `fails the minimum on ${x.flags.map(f => f.n.toLowerCase()).join(" and ")}` : inTie(x) ? "ties for first: break it on the criterion you weight most" : "meets every minimum"}`}));
+  // One verdict sentence with the grade, the ranking as two-line rows, then Details holding the live ranking, the reasons and
+  // every score. The header row carries the actions: Edit answers, Download, and the More menu.
+  const verdict = headline + (all && top && !tie ? `, at ${top.score.toFixed(2)} out of 5` : "") + ".";
+  const actions = reportHeaderActions({
+    edit:{attrs:'data-vd="page"', label:EDIT_ANSWERS_LABEL},
+    download:DL ? {attrs:'id="vx-dl"', label:DOWNLOAD_LABEL, icon:"download"} : {attrs:'id="vx-copy"', label:COPY_LABEL, icon:"copy"},
+    share:{attrs:'id="vx-sharelink"', label:COPY_LINK_LABEL},
+    save:{attrs:'id="vx-save"', label:wsSaveLabel("vendors", vx), icon:"save"},
+    reset:{attrs:'id="vx-own"', label:START_OVER_LABEL},
+    example:{attrs:'id="vx-reset"', label:SEE_EXAMPLE_LABEL},
+    extra:DL ? [{attrs:'id="vx-copy"', label:COPY_LABEL, icon:"copy"}] : []
+  });
+  view.innerHTML = headCompact("Vendor scorecard", all ? "Scorecard complete" : "Scorecard in progress", actions) + `<div class="gd cvr-page vd-report" style="--tc:var(--t-vd)"><span class="toast" id="vx-toast" role="status" aria-live="polite"></span>
     ${vx.shared ? shareBannerHTML('id="vx-unshare"') : ""}
-    <div class="cvr">
-      <div class="card vd-railc cvr-radar">${vdRailHTML()}</div>
-      <div class="cvr-side"><span class="as-eb">${all ? "Scorecard complete" : "Scorecard in progress"}</span><div class="verdict-row" aria-live="polite"><h1>${esc(headline)}</h1>${all && top ? gradeBadge(top.score / 5 * 100, "The winning vendor's weighted score out of 5, as a percentage") : ""}</div><div class="cvr-sum vd-why">${vdWhy()}</div>
-        ${bench ? `<p class="bench-line">Typical range among the three built-in example vendors: ${bench.min.toFixed(2)}–${bench.max.toFixed(2)} out of 5</p>` : ""}
-        ${failed.length ? `<ol class="pk-list gd-vacts">${failed.slice(0, 3).map(a => `<li><b>${esc(a.t)}.</b> ${esc(a.sub)}</li>`).join("")}</ol>` : ""}
-        <div class="cvr-a"><button type="button" class="btn" data-vd="page">Change scores or weights</button><button type="button" class="btn" id="vx-save">${icon("save")}${wsSaveLabel("vendors", vx)}</button>${DL ? `<button type="button" class="btn primary" id="vx-dl"><svg><use href="#i-download"/></svg>Download</button>` : ""}<button type="button" class="btn" id="vx-copy">${icon("copy")}Copy</button><button type="button" class="btn" id="vx-sharelink">Copy link</button></div>
-        <div class="cvr-more"><button type="button" class="ov-link" id="vx-reset">See an example</button><button type="button" class="ov-link" id="vx-own">Start over</button></div></div>
-    </div>
+    <div class="card pol-sum tr-sum"><div class="tr-ring vd-ring"><b>${top ? top.score.toFixed(2) : "–"}</b><span>of 5</span></div>
+      <div><div class="verdict-row" aria-live="polite"><h2 class="pol-verdict">${esc(verdict)}</h2>${all && top ? gradeBadge(top.score / 5 * 100, "The winning vendor's weighted score out of 5, as a percentage") : ""}</div></div></div>
+    ${verdictActionsHTML(ranking)}
     ${chapterLinkHTML("vendors")}
-    <details class="ev-details"><summary>Details <span class="note">Every criterion, scored for every vendor</span></summary>
+    <details class="ev-details"${detailsOpenAttr()}><summary>Details <span class="note">The ranking, why, and every criterion scored for every vendor</span></summary>
+    <div class="rep-glance"><div class="cvr-sum vd-why">${vdWhy()}</div>
+      ${bench ? `<p class="bench-line">Typical range among the three built-in example vendors: ${bench.min.toFixed(2)}–${bench.max.toFixed(2)} out of 5</p>` : ""}</div>
+    <div class="card vd-railc vd-rank">${vdRailHTML()}</div>
     <div class="ma-rh" style="margin-top:28px"><h4>Every score</h4></div>${vdResultHTML().replace(/^<div class="card vd-why">[\s\S]*?<\/div>\s*/, "")}
     </details>
     <p class="note cvr-note">Compare any two to four vendors. Scores are yours; the rubric only says what each number should mean.</p>
   </div>`;
-  $("#vx-save").onclick = () => { const msg = wsSaveTool("vendors", vx, vendorsTitle(vx)); renderVendors(); flashIn($("#vx-toast"), msg); };
-  $("#vx-sharelink").onclick = () => shareCopy("vendors", vx, {vendors:vx.vendors.map(v => ({name:v.name})), top:top ? top.v.name : null, score:top ? top.score : null}, $("#vx-toast"));
+  const on = (sel, fn) => { const el = $(sel); if(el) el.onclick = fn; };
+  on("#vx-save", () => { const msg = wsSaveTool("vendors", vx, vendorsTitle(vx)); renderVendors(); flashIn($("#vx-toast"), msg); });
+  on("#vx-sharelink", () => shareCopy("vendors", vx, {vendors:vx.vendors.map(v => ({name:v.name})), top:top ? top.v.name : null, score:top ? top.score : null}, $("#vx-toast")));
   const us = document.getElementById("vx-unshare"); if(us) us.onclick = () => { vx.shared = false; vdSave(); const msg = wsSaveTool("vendors", vx, vendorsTitle(vx)); renderVendors(); flashIn($("#vx-toast"), msg); };
-  $("#vx-own").onclick = vdOwn; $("#vx-reset").onclick = vdExample;
-  const vdl = $("#vx-dl"); if(vdl) vdl.onclick = () => offerFile("ts-vendor-scorecard.md", vdMarkdown(), vdMarkdown(), $("#vx-toast"));
-  const vcp = $("#vx-copy"); if(vcp) vcp.onclick = () => copyText(vdMarkdown(), $("#vx-toast"));
+  on("#vx-own", vdOwn); on("#vx-reset", vdExample);
+  on("#vx-dl", () => offerFile("ts-vendor-scorecard.md", vdMarkdown(), vdMarkdown(), $("#vx-toast")));
+  on("#vx-copy", () => copyText(vdMarkdown(), $("#vx-toast")));
   const pb = view.querySelector && view.querySelector('[data-vd="page"]'); if(pb) pb.onclick = () => { vdView = "page"; renderVendors(); window.scrollTo(0, 0); focusQuiet(document.querySelector("#view h1")); };
-  const nm = $("#vx-norm"); if(nm) nm.onclick = () => { vdNormalize(); vdSave(); renderVendors(); };
+  on("#vx-norm", () => { vdNormalize(); vdSave(); renderVendors(); });
 }
 function renderVendors(){
   const m = vdMode();
@@ -14250,12 +14282,15 @@ function renderPolicy(){
   gdCur = null;
   view.innerHTML = (report
     ? headCompact("Policy stress-tester", (pol.company ? esc(pol.company.trim()) + " · " : "") + (pol.result ? "Claude's review" : "Instant checks"),
-        `<button type="button" class="btn sm" data-poledit="1">Edit answers</button>
-         <button type="button" class="btn sm" id="pol-reset">Start over</button>
-         <button type="button" class="btn sm" id="pol-save"><svg><use href="#i-save"/></svg><span>${wsSaveLabel("policy")}</span></button>
-         ${DL ? `<button type="button" class="btn sm primary" id="pol-dl"><svg><use href="#i-download"/></svg>Download</button>` : ""}
-         <button type="button" class="btn sm" id="pol-copyrep">${icon("copy")}Copy as text</button>
-         <button type="button" class="btn sm" id="pol-sharelink">Copy link</button>`)
+        // The house header row: Edit answers, Download, and the More menu with the rest
+        reportHeaderActions({
+          edit:{attrs:'data-poledit="1"', label:EDIT_ANSWERS_LABEL},
+          download:DL ? {attrs:'id="pol-dl"', label:DOWNLOAD_LABEL, icon:"download"} : {attrs:'id="pol-copyrep"', label:"Copy as text", icon:"copy"},
+          share:{attrs:'id="pol-sharelink"', label:COPY_LINK_LABEL},
+          save:{attrs:'id="pol-save"', label:wsSaveLabel("policy"), icon:"save"},
+          reset:{attrs:'id="pol-reset"', label:START_OVER_LABEL},
+          extra:DL ? [{attrs:'id="pol-copyrep"', label:"Copy as text", icon:"copy"}] : []
+        }))
     : head("Policy stress-tester", "Find where reviewers would disagree, what your rule forgets, and how it holds up against real edge cases.", "Build safely",
         `${typeof poweredBy === "function" ? poweredBy(ai ? ["claude"] : []) : ""}<span class="pill ${ai?"accent":""}" title="${ai?"Claude's review runs on your own Claude account, only when you click":"Open this page in Claude while signed in to unlock Claude's review"}"><span class="dot"></span>${ai?"Claude review available":"Instant checks only"}</span><button type="button" class="btn sm" id="pol-full">See an example</button>${pol.rule || pol.heur ? `<button type="button" class="btn sm" id="pol-reset">Start over</button>` : ""}`))
     + (report ? polReportHTML(ai) : polSetupHTML(ai));
@@ -15315,27 +15350,33 @@ function maProgressTabHTML(){
 function maPlanHTML(){
   const sc = maScore(ma), pr = maProgress(ma), gaps = maGaps(ma), hist = ma.hist.slice().sort((a, b) => a.t - b.t), prev = hist[hist.length - 1], nx = maNextItem(ma);
   const tabs = MA_TABS.map(([k, n]) => `<button type="button" role="tab" aria-selected="${ma.tab === k}" data-matab="${k}">${n}${k === "roadmap" ? ` <span class="mono">${pr.stepsDone}/${pr.steps.length}</span>` : k === "progress" && hist.length ? ` <span class="mono">${hist.length}</span>` : ""}</button>`).join("");
-  const topGaps = gaps.slice(0, 3).map(g => ({t:g.a.n, sub:`Level ${g.cur} of ${g.tgt} target: ${(nx && nx.s.a.k === g.a.k ? nx.text : g.a.next[g.cur - 1][0])}`}));
-  return `<section class="card ma-band">
+  // The top of the plan: the level and one verdict sentence with the grade, then the three biggest gaps as two-line rows
+  // (the step to take, then the area and how far below target it is), one link to the full roadmap, then Details
+  const rated = MA_AREAS.filter(a => ma.lv[a.k]).length, stage = maStage().n.toLowerCase();
+  const verdict = `Level ${sc.toFixed(1)} of 5, ${maLevelName(sc).toLowerCase()}: ${gaps.length ? `${gaps.length} of ${rated} area${rated === 1 ? "" : "s"} below the target for ${stage} programs` : `every rated area meets the target for ${stage} programs`}.`;
+  const items = gaps.slice(0, 3).map(g => ({t:(nx && nx.s.a.k === g.a.k ? nx.text : g.a.next[g.cur - 1][0]).replace(/\.$/, ""), meta:`${g.a.n} · level ${g.cur} of ${g.tgt} target`}));
+  return `<section class="card pol-sum tr-sum ma-top"><div class="tr-ring ma-ring"><b>${sc.toFixed(1)}</b><span>of 5</span></div>
+      <div><div class="verdict-row" aria-live="polite"><h2 class="pol-verdict">${esc(verdict)}</h2>${gradeBadge(sc / 5 * 100, "Average level across your eight areas, out of 5, shown as a percentage")}</div></div></section>
+    ${verdictActionsHTML(items, pr.items > items.length ? {n:pr.items, attrs:'data-ma="allplan"'} : null)}
+    ${chapterLinkHTML("maturity")}
+    <details class="ev-details"${detailsOpenAttr()}><summary>Details <span class="note">Where you stand, radar, by area, roadmap and progress</span></summary>
+    <section class="card ma-band">
       ${nx ? `<p class="ma-band-next" style="grid-column:1/-1"><span>Next up</span>${esc(nx.s.a.n)}: ${esc(nx.text)}</p>` : ""}
       <div class="ma-band-l">
         <span class="ma-band-k">Your maturity plan · ${esc(maStage().n)}</span>
         <div class="ma-score big"><b class="mono">${sc.toFixed(1)}</b><span class="note">/ 5</span><span class="pill ma-pill">${maLevelName(sc)}</span></div>
-        <div class="ma-band-t verdict-row" aria-live="polite">${maWhy()}${gradeBadge(sc / 5 * 100, "Average level across your eight areas, out of 5, shown as a percentage")}</div>
+        <div class="ma-band-t">${maWhy()}</div>
         ${maBenchScore() !== null && !ma.ex ? `<p class="bench-line">Typical for a growing company like the built-in example: level ${maBenchScore().toFixed(1)} of 5</p>` : ""}
-        ${topGaps.length ? `<ol class="pk-list ma-band-acts">${topGaps.map(a => `<li><b>${esc(a.t)}.</b> ${esc(a.sub)}</li>`).join("")}</ol>` : ""}
         <div class="ma-band-p"><div class="ma-prog-t"><span>${pr.done} of ${pr.items} actions done${pr.gained ? ` · ${pr.gained} level${pr.gained === 1 ? "" : "s"} gained` : ""}</span><span>${gaps.length ? `${gaps.length} below target` : "All on target"}</span></div>
           <div class="vd-bar"><i style="width:${pr.items ? pr.done / pr.items * 100 : 100}%"></i></div></div>
       </div>
     </section>
-    ${chapterLinkHTML("maturity")}
     ${maAllRated(ma) && !hist.length && !ma.ex ? `<div class="banner ma-snapq"><span><strong>All ${MA_AREAS.length} areas rated.</strong> Save a snapshot now, so the next time you check in you can show how far you've come.</span><button type="button" class="btn sm primary" data-ma="snapshot"><svg><use href="#i-save"/></svg>Save a snapshot</button></div>` : ""}
-    <details class="ev-details"${detailsOpenAttr()}><summary>Details <span class="note">Radar, by area, roadmap and progress</span></summary>
     <div class="card ma-band-r ma-band-radc">${maRadar(ma, true, prev)}${maLegend(ma, prev)}</div>
     <div class="segs ma-tabs" role="tablist" aria-label="Your plan">${tabs}</div>
     <div id="ma-tab" role="tabpanel">${ma.tab === "areas" ? maAreaTabHTML() : ma.tab === "progress" ? maProgressTabHTML() : `<p class="note ma-tabnote">Tick items off as you finish them. When both are done, that area moves up a level on the radar.</p>${maRoadmapHTML()}`}</div>
     </details>
-    ${ma.ex ? "" : typeof journeyNextHTML === "function" ? journeyNextHTML("maturity") : ""}`;
+    ${ma.ex || typeof journeyNextHTML !== "function" ? "" : nextStepsHTML(journeyNextHTML("maturity"), "Your next assessment step")}`;
 }
 function maResultHTML(){
   return `<div class="ma-res"><div class="card ma-sum"><div class="ma-sum-t">${maWhy()}</div>${maScaleHTML()}</div>${maStandHTML()}</div>
@@ -15380,29 +15421,18 @@ function maNextOpen(i){
   const order = MA_AREAS.map((a, j) => j).slice(i + 1).concat(MA_AREAS.map((a, j) => j).slice(0, i));
   const nx = order.find(j => !ma.lv[MA_AREAS[j].k]); return nx === undefined ? null : nx;
 }
-// A non-interactive peek at the finished example plan, below the intro card. Builds the example in a
-// throwaway copy of the module's state, renders the real plan markup from it, then puts the visitor's
-// own state back exactly as it was
-function maPreviewHTML(){
-  const saved = ma;
-  try{
-    ma = maExample();
-    return `<div class="gd-preview"><div class="gd-preview-frame" inert aria-hidden="true"><div class="ma-plan">${maPlanHTML()}</div></div>
-      <div class="gd-preview-fade"><div class="gd-preview-cta"><button type="button" class="btn primary sm" data-ma="example">See the full example</button><span class="note">Or start yours above</span></div></div></div>`;
-  }catch(e){ return ""; }
-  finally{ ma = saved; }
-}
+const MA_TIME = "About 5 minutes";   // the one time estimate, also the assessment step's (JOURNEY min:5)
+// The one start screen, the same shape as every guided tool's (gdIntroHTML): the name, one line, Start with the time
+// beside it, quiet ways in with the finished example first. The facts row and the faded example preview are gone.
 function maIntroHTML(){
-  const rated = MA_AREAS.filter(a => ma.lv[a.k]).length, o = typeof orgGet === "function" ? orgGet() : {};
-  return `<div class="gd-w gd-intro">
+  const rated = MA_AREAS.filter(a => ma.lv[a.k]).length;
+  return `<div class="gd-w gd-intro gd-one">
     <span class="gd-tool">${tileHTML("steps", "assess", "sm")}Program maturity</span>
     <h1>How strong is your Trust &amp; Safety program?</h1>
     <p class="gd-lead">Eight areas, one question each. Then a score, the gaps for your size, a roadmap.</p>
-    <div class="gd-facts"><div>${gdFactTile(0, "assess")}<b>About 5 minutes</b><span>One area at a time. Stop whenever you like.</span></div><div>${gdFactTile(1, "assess")}<b>${MA_AREAS.length} areas</b><span>From policy and detection to crisis response and reviewer wellbeing.</span></div>
-      <div>${gdFactTile(2, "assess")}<b>Targets for your size</b><span>${o.stage ? `Set for ${esc(orgStageName(o.stage).toLowerCase())} programs, from your company profile.` : "You'll pick your size first."}</span></div></div>
-    <div class="gd-a"><button type="button" class="btn primary gd-cta" data-mag="${rated ? "resume" : "start"}">${rated ? `Pick up where you left off (${rated} of ${MA_AREAS.length})` : "Start"} ${icon("arrow")}</button></div>
-    <div class="gd-alt"><span>Other ways in:</span><button type="button" class="ov-link" data-mag="page">Fill everything in on one page</button><button type="button" class="ov-link" data-ma="example">See a finished example</button></div>
-  </div>${maPreviewHTML()}`;
+    <div class="gd-a"><button type="button" class="btn primary gd-cta" data-mag="${rated ? "resume" : "start"}">${rated ? `Pick up where you left off (${rated} of ${MA_AREAS.length})` : "Start"} ${icon("arrow")}</button><span class="gd-time">${MA_TIME}</span></div>
+    <div class="gd-alt"><button type="button" class="ov-link" data-ma="example">See a finished example</button><button type="button" class="ov-link" data-mag="page">Fill everything in on one page</button></div>
+  </div>`;
 }
 function maStageStepHTML(){
   const o = typeof orgGet === "function" ? orgGet() : {}, fromOrg = !ma.stageSet && o.stage === ma.stage;
@@ -15570,6 +15600,7 @@ function bindMaturity(){
       case "sharelink": return shareCopy("maturity", ma, {stage:ma.stage, score:maScore(ma)}, $("#ma-toast"));
       case "unshare": { ma.shared = false; maSave(); const msg = wsSaveTool("maturity", ma, maTitle(ma)); renderMaturity(); return flashIn($("#ma-toast"), msg); }
       case "edit": ma.edit = true; ma.open = null; maSave(); renderMaturity(); return window.scrollTo(0, 0);
+      case "allplan": ma.tab = "roadmap"; maSave(); return detailsShowPlan(renderMaturity);
       case "snapshot": { const lv = Object.fromEntries(MA_AREAS.map(a => [a.k, maLevelOf(ma, a.k)])), today = new Date().toDateString();
         ma.hist = ma.hist.filter(h => new Date(h.t).toDateString() !== today).concat([{t:Date.now(), stage:ma.stage, lv}]); maSave(); maRefresh([]);
         return gsay(`Snapshot saved: level ${maScore(ma).toFixed(1)} on ${maDate(Date.now())}`); }
@@ -15846,13 +15877,26 @@ function cvResultHTML(){
     ${cv.ex || cv.est || cvSummary(cv).rated < cvSummary(cv).total ? "" : typeof journeyNextHTML === "function" ? journeyNextHTML("coverage") : ""}`;
 }
 function cvHeadMeta(){
-  const any = cvSummary(cv).rated;
+  const any = cvSummary(cv).rated, results = cvMode() === "results", acts = any ? cvActions(cv).length : 0;
   return `<span class="toast" id="cv-toast" role="status" aria-live="polite"></span>` + reportHeaderActions({
-    example:(!cv.ex && !any) ? {attrs:'data-cv="example"', label:SEE_EXAMPLE_LABEL} : null,
-    reset:(cv.ex || any) ? {attrs:`data-cv="${cv.ex ? "clear" : "reset"}"`, label:START_OVER_LABEL} : null,
+    edit:results && !cv.ex ? {attrs:'data-cvg="again"', label:EDIT_ANSWERS_LABEL} : null,
+    download:any ? {attrs:'data-cv="download"', label:DOWNLOAD_LABEL, icon:"download"} : null,
+    share:any ? {attrs:'data-cv="sharelink"', label:COPY_LINK_LABEL} : null,
+    tracker:acts ? {attrs:'data-cv="tasks"', label:SEND_TRACKER_LABEL, icon:"send"} : null,
     save:any ? {attrs:'data-cv="save"', label:wsSaveLabel("coverage", cv), icon:"save"} : null,
-    download:any ? {attrs:'data-cv="download"', label:DOWNLOAD_LABEL, icon:"download"} : null
+    reset:(cv.ex || any) ? {attrs:`data-cv="${cv.ex ? "clear" : "reset"}"`, label:START_OVER_LABEL} : null,
+    example:!cv.ex ? {attrs:'data-cv="example"', label:SEE_EXAMPLE_LABEL} : null
   });
+}
+// One sentence for the verdict: the coverage figure, then what is exposed and the biggest gap
+function cvVerdict(){
+  const s = cvSummary(cv), rk = cvRisk(cv);
+  if(!s.rated) return "Rate at least one defense to see your coverage.";
+  const cov = `${s.cov}% ${s.weighted ? "risk-weighted " : ""}coverage`;
+  if(!rk) return `${cov}, with no risk to compare against yet.`;
+  const top = s.exposed.concat(s.gaps).sort((a, b) => b.gap - a.gap);
+  if(!top.length) return `${cov}, keeping pace with the risk in every area you rated.`;
+  return `${cov}, with ${s.exposed.length ? `${s.exposed.length} area${s.exposed.length === 1 ? "" : "s"} exposed` : `${top.length} area${top.length === 1 ? "" : "s"} short of their risk`}; the biggest gap is ${cvHarm(top[0].a)}.`;
 }
 function cvMarkdown(d){
   const s = cvSummary(d), acts = cvActions(d), src = cvSrcName(d);
@@ -15910,40 +15954,19 @@ function cvNextPos(){
 }
 const cvInAssessment = () => asInAssessment();
 const cvStepBar = pct => asStepBar("coverage", pct, true);
-// A non-interactive peek at the finished example result, below the intro card. Builds the example in a
-// throwaway copy of the module's state, renders the real result markup from it, then puts the visitor's
-// own state back exactly as it was
-function cvPreviewHTML(){
-  const saved = cv;
-  try{
-    cv = JSON.parse(JSON.stringify(CV_EXAMPLE));
-    const acts = cvActions(cv), top = acts.slice(0, 3);
-    return `<div class="gd-preview"><div class="gd-preview-frame" inert aria-hidden="true">
-        <div class="cvr-page">
-          <div class="card cvr-side">
-            <span class="as-eb">Example</span>
-            <div class="pol-verdict">${cvWhy()}</div>
-            ${top.length ? `<ol class="card cvr-top">${top.map((x, i) => `<li><span class="cvr-n mono">${i + 1}</span><div><div class="cvr-th"><b>${esc(x.row.a.n)}</b><span class="note">${esc(x.layer.n)}</span><span class="pill ${x.row.status === "exposed" ? "crit" : "high"}">${x.row.status === "exposed" ? "Exposed" : "Gap"}</span></div><p>${esc(x.text)}</p></div></li>`).join("")}</ol>` : ""}
-          </div>
-          <div class="cvr"><div class="card cvr-radar"><div class="cvr-rh"><b>Risk against coverage</b>${cvLegend(cv)}</div>${cvRadar(cv, true)}</div></div>
-        </div>
-      </div>
-      <div class="gd-preview-fade"><div class="gd-preview-cta"><button type="button" class="btn primary sm" data-cv="example">See the full example</button><span class="note">Or start yours above</span></div></div></div>`;
-  }catch(e){ return ""; }
-  finally{ cv = saved; }
-}
+// The one start screen, the same shape as every guided tool's (gdIntroHTML): the name, one line, Start with the time
+// beside it, quiet ways in with the finished example first. The facts row and the faded example preview are gone; the
+// "Run a pre-mortem first" link says what the third fact used to (no pre-mortem means coverage only).
+const CV_TIME = "About 5 minutes";   // the one time estimate, also the assessment step's (JOURNEY min:5)
 function cvIntroHTML(){
-  const s = cvSummary(cv), n = cvAreas(cv).length, {src, s:srcs} = cvSrc(cv), rk = cvRisk(cv);
-  const from = !src ? "No pre-mortem yet, so this maps coverage only. Run one to compare against real risk." : src === "all" ? `From your ${srcs.pms.length} saved pre-mortem${srcs.pms.length === 1 ? "" : "s"}, worst risk in each area.`
-    : src.startsWith("pm:") ? `From the ${cvSrcName(cv)} pre-mortem.` : "From an example product. Run a pre-mortem for your own.";
-  return `<div class="gd-w gd-intro">
+  const s = cvSummary(cv), {src} = cvSrc(cv);
+  return `<div class="gd-w gd-intro gd-one">
     <span class="gd-tool">${tileHTML("cover", "assess", "sm")}Coverage radar</span>
     <h1>Do your defenses keep up with your risk?</h1>
     <p class="gd-lead">Five short questions per harm. Then your risk beside your defenses, gaps first.</p>
-    <div class="gd-facts"><div>${gdFactTile(0, "assess")}<b>About 5 minutes</b><span>One question at a time. Stop whenever you like.</span></div><div>${gdFactTile(1, "assess")}<b>${n} kinds of harm</b><span>Skip any that can't happen on your platform.</span></div><div>${gdFactTile(2, "assess")}<b>${rk ? "Risk already known" : "Coverage only"}</b><span>${esc(from)}</span></div></div>
-    <div class="gd-a"><button type="button" class="btn primary gd-cta" data-cvg="${s.rated ? "resume" : "start"}">${s.rated ? `Pick up where you left off (${s.rated} of ${s.total})` : "Start"} ${icon("arrow")}</button></div>
-    <div class="gd-alt"><span>Other ways in:</span>${!src ? `<button type="button" class="ov-link" data-ov="new">Run a pre-mortem first, to compare against real risk</button>` : ""}<button type="button" class="ov-link" data-cvg="table">Answer everything in one table</button>${cvMaReady() ? `<button type="button" class="ov-link" data-cv="fillma">Start from your maturity ratings</button>` : ""}<button type="button" class="ov-link" data-cv="example">See a finished example</button></div>
-  </div>${cvPreviewHTML()}`;
+    <div class="gd-a"><button type="button" class="btn primary gd-cta" data-cvg="${s.rated ? "resume" : "start"}">${s.rated ? `Pick up where you left off (${s.rated} of ${s.total})` : "Start"} ${icon("arrow")}</button><span class="gd-time">${CV_TIME}</span></div>
+    <div class="gd-alt"><button type="button" class="ov-link" data-cv="example">See a finished example</button>${!src ? `<button type="button" class="ov-link" data-ov="new">Run a pre-mortem first, to compare against real risk</button>` : ""}<button type="button" class="ov-link" data-cvg="table">Answer everything in one table</button>${cvMaReady() ? `<button type="button" class="ov-link" data-cv="fillma">Start from your maturity ratings</button>` : ""}</div>
+  </div>`;
 }
 function cvApplyHTML(){
   const rk = cvRisk(cv), off = cvOff(), p = typeof wsProfile === "function" ? wsProfile() : null, n = CV_AREAS.length - off.length;
@@ -16003,33 +16026,28 @@ function cvGuideRender(){
   view.innerHTML = `<div class="gd gd-s-${scr}">${cvStepBar(pct)}<span class="toast" id="cv-toast" role="status" aria-live="polite"></span>${body}</div>`;
 }
 function cvResultsRender(){
-  const s = cvSummary(cv), acts = cvActions(cv), top = acts.slice(0, 3), rk = cvRisk(cv), inAs = cvInAssessment() && !cv.ex;
+  const s = cvSummary(cv), acts = cvActions(cv), rk = cvRisk(cv), inAs = cvInAssessment() && !cv.ex;
   const tabs = [["gaps", `All gaps${acts.length ? ` (${acts.length})` : ""}`], ["answers", "Your answers"], ["source", "Compare against"]];
-  const bench = cvBenchPct();
-  view.innerHTML = `<div class="gd cvr-page">${cvStepBar(100)}<span class="toast" id="cv-toast" role="status" aria-live="polite"></span>
+  const bench = cvBenchPct(), tone = s.exposed.length ? "crit" : s.gaps.length ? "high" : "good";
+  // Two lines per action: the step, then the harm area, the layer and whether it is exposed
+  const items = acts.slice(0, 3).map(x => ({t:vactShort(x.text, 18), meta:`${x.row.a.n} · ${x.layer.n} · ${x.row.status === "exposed" ? "Exposed" : "Gap"}`}));
+  view.innerHTML = headCompact("Coverage radar", cv.ex ? "Example" : "Your coverage", cvHeadMeta()) + `<div class="gd cvr-page cv-report">
     ${cv.shared ? shareBannerHTML('data-cv="unshare"') : ""}
     ${cv.ex ? `<div class="banner ma-exb"><span><strong>This is an example:</strong> a teen social app's risk against a typical early program's coverage.</span><button type="button" class="btn sm" data-cv="clear">Start over</button></div>` : ""}
-    <div class="card cvr-side">
-      <span class="as-eb">${cv.ex ? "Example" : "Coverage mapped"}</span>
-      <h1 class="visually-hidden">Coverage radar results</h1>
-      <div class="verdict-row" aria-live="polite"><div class="pol-verdict">${cvWhy()}</div>${gradeBadge(s.cov, "Weighted coverage against risk, across your rated harm areas")}</div>
-      ${bench !== null && !cv.ex ? `<p class="bench-line">Typical for a teen social app like the built-in example: ${bench}% coverage</p>` : ""}
-      ${top.length ? `<ol class="card cvr-top">${top.map((x, i) => `<li><span class="cvr-n mono">${i + 1}</span><div><div class="cvr-th"><b>${esc(x.row.a.n)}</b><span class="note">${esc(x.layer.n)}</span><span class="pill ${x.row.status === "exposed" ? "crit" : "high"}">${x.row.status === "exposed" ? "Exposed" : "Gap"}</span></div><p>${esc(x.text)}</p></div></li>`).join("")}</ol>` : ""}
-      <div class="cvr-a">${inAs ? `<a class="btn primary" href="#overview">Back to your assessment ${icon("arrow")}</a>` : `<button type="button" class="btn" data-cv="save">${icon("save")}${wsSaveLabel("coverage", cv)}</button>`}
-        ${acts.length ? `<button type="button" class="btn" data-cv="tasks">${icon("send")}Send gaps to your tracker</button>` : ""}
-        <button type="button" class="btn primary" data-cv="download">${icon("download")}Download</button>
-        <button type="button" class="btn" data-cv="sharelink">Copy link</button>
-        ${inAs ? `<button type="button" class="btn" data-cv="save">${icon("save")}${wsSaveLabel("coverage", cv)}</button>` : ""}</div>
-      <div class="cvr-more">${cv.ex ? "" : `<button type="button" class="ov-link" data-cvg="again">Go through the questions again</button>`}<button type="button" class="ov-link" data-cv="${cv.ex ? "clear" : "reset"}">Start over</button></div>
-    </div>
+    <div class="card pol-sum tr-sum"><div class="tr-ring cv-ring ${tone}"><b>${s.cov}%</b><span>covered</span></div>
+      <div><div class="verdict-row" aria-live="polite"><h2 class="pol-verdict">${esc(cvVerdict())}</h2>${gradeBadge(s.cov, "Weighted coverage against risk, across your rated harm areas")}</div></div></div>
+    ${verdictActionsHTML(items, acts.length > items.length ? {n:acts.length, attrs:'data-cv="allgaps"'} : null)}
     ${chapterLinkHTML("coverage")}
     <details class="ev-details"${detailsOpenAttr()}><summary>Details <span class="note">Radar, every gap, your answers and what you compared against</span></summary>
+    <div class="rep-glance"><span class="eyebrow">${cv.ex ? "Example" : "Coverage mapped"}</span><div class="ma-sum-t">${cvWhy()}</div>
+      ${bench !== null && !cv.ex ? `<p class="bench-line">Typical for a teen social app like the built-in example: ${bench}% coverage</p>` : ""}</div>
     <div class="cvr">
       <div class="card cvr-radar"><div class="cvr-rh"><b>Risk against coverage</b>${cvLegend(cv)}</div>${cvRadar(cv, true)}</div>
     </div>
     <div class="segs cvr-tabs" role="tablist" aria-label="Coverage detail">${tabs.map(([k, n]) => `<button type="button" role="tab" aria-selected="${cvTab === k}" class="${cvTab === k ? "on" : ""}" data-cvtab="${k}">${n}</button>`).join("")}</div>
     <div class="cvr-tab" role="tabpanel">${cvTab === "answers" ? `<div id="cv-est">${cvEstHTML()}</div><div id="cv-matrix">${cvMatrixHTML()}</div>` : cvTab === "source" ? `<div id="cv-src-wrap">${cvSourceHTML()}</div>` : cvGapsHTML()}</div>
     </details>
+    ${inAs && !cv.est && typeof journeyNextHTML === "function" ? nextStepsHTML(journeyNextHTML("coverage"), "Your next assessment step") : ""}
     <p class="note cvr-note">Your ratings stay in your browser. A self-assessment to guide planning, not an audit or legal advice. Coverage counts each layer equally; risk comes from the pre-mortem's scores.</p>
   </div>`;
 }
@@ -16134,6 +16152,7 @@ function bindCoverage(){
       case "unshare": { cv.shared = false; cvSave(); const msg = wsSaveTool("coverage", cv, cvTitle(cv)); renderCoverage(true); return flashIn($("#cv-toast"), msg); }
       case "download": { const md = cvMarkdown(cv); return offerFile(`ts-coverage-radar-${new Date().toISOString().slice(0, 10)}.md`, md, md, $("#cv-toast")); }
       case "tasks": return tkOpen("coverage");
+      case "allgaps": cvTab = "gaps"; return detailsShowPlan(renderCoverage);
       case "fillma": { const n = cvFillFromMaturity(); cvG = null; cvView = "table"; renderCoverage(true); window.scrollTo(0, 0); return flashIn($("#cv-toast"), `Filled ${n} answers from your maturity ratings. Adjust any that differ, then confirm`); }
       case "confirm": { cv.est = false; cvView = null; cvG = null; cvSave(); renderCoverage(true); window.scrollTo(0, 0); focusQuiet(view.querySelector("h1")); return flashIn($("#cv-toast"), "Coverage confirmed"); }
       case "save": { const msg = wsSaveTool("coverage", cv, cvTitle(cv)); renderCoverage(true); return flashIn($("#cv-toast"), msg); }
@@ -17384,16 +17403,17 @@ function trReportHTML(ai){
     ${tr.ex ? `<div class="banner"><span><strong>This is an example:</strong> Pixelry, an online platform, for 2025. Start over to write your own report.</span><button type="button" class="btn sm" data-tr="reset">Start over</button></div>` : ""}
     <div class="card pol-sum tr-sum">
       <div class="tr-ring"><b>${p.pct}%</b><span>complete</span></div>
-      <div><span class="eyebrow">Service type: ${esc(TR_TIERS[trRank(tr.tier)][1])} · ${esc(String(tr.year))}</span>
-        <div class="verdict-row" aria-live="polite"><h2 class="pol-verdict">${p.missing.length ? `${p.missing.length} section${p.missing.length === 1 ? "" : "s"} still need${p.missing.length === 1 ? "s" : ""} numbers before you publish` : "Every section the DSA asks for is filled in"}. ${esc(trDue())}</h2>${gradeBadge(p.pct, "Share of required DSA transparency sections filled in")}</div>
-        ${bench !== null ? `<p class="bench-line">Typical for a growth-stage social media company like the built-in example (Pixelry): ${bench}% complete</p>` : ""}
-        ${trExempt() ? `<p class="note">As a micro or small enterprise you may be exempt, so this can be a voluntary report.</p>` : ""}
+      <div>
+        <div class="verdict-row" aria-live="polite"><h2 class="pol-verdict">${p.missing.length ? `${p.missing.length} section${p.missing.length === 1 ? "" : "s"} still need${p.missing.length === 1 ? "s" : ""} numbers before you publish` : "Every section the DSA asks for is filled in"}.</h2>${gradeBadge(p.pct, "Share of required DSA transparency sections filled in")}</div>
         ${catOver.length ? `<p class="pol-err">Your category breakdown adds up to more than your total for ${catOver.join(" and ")}. Categories shouldn't double count.</p>` : ""}
         <span class="toast" id="tr-toast" role="status" aria-live="polite"></span></div>
     </div>
-    ${actions.length ? `<ol class="pk-list gd-vacts">${actions.map(a => `<li><b>${esc(a.t)}</b> ${esc(a.sub)}</li>`).join("")}</ol>` : ""}
+    ${verdictActionsHTML(actions.map(a => ({t:a.t, meta:a.sub.replace(/\.$/, "")})), p.missing.length > actions.length ? {n:p.missing.length, attrs:'data-tr="allplan"'} : null)}
     ${chapterLinkHTML("transparency")}
-    <details class="ev-details"${detailsOpenAttr()}><summary>Details <span class="note">Counts by category, the report, what the DSA asks for, Claude's summary</span></summary>
+    <details class="ev-details"${detailsOpenAttr()}><summary>Details <span class="note">When it is due, counts by category, the report, what the DSA asks for</span></summary>
+    <div class="rep-glance"><span class="eyebrow">Service type: ${esc(TR_TIERS[trRank(tr.tier)][1])} · ${esc(String(tr.year))}</span><p class="note">${esc(trDue())}</p>
+      ${bench !== null ? `<p class="bench-line">Typical for a growth-stage social media company like the built-in example (Pixelry): ${bench}% complete</p>` : ""}
+      ${trExempt() ? `<p class="note">As a micro or small enterprise you may be exempt, so this can be a voluntary report.</p>` : ""}</div>
     ${trCatTableHTML() ? `<div class="card tr-cat-top"><span class="eyebrow">By category</span><h3 class="pol-lbl" style="margin:2px 0 10px">Notices and own-initiative measures</h3>${trCatTableHTML()}<p class="note">The DSA's own breakdown, straight from your numbers. The full report, in article order, is in the tabs below.</p></div>` : ""}
     <div class="card pol-tabs"><div class="card-h"><div class="segs" role="group" aria-label="Report sections">
       ${[["report", "The report"], ["checklist", "What the DSA asks for"], ["summary", "Summary by Claude"]].map(([k, n]) => `<button type="button" data-trtab="${k}" aria-pressed="${tab === k}">${n}${k === "checklist" ? ` <span class="mono" style="opacity:.6">${secs.length - p.missing.length}/${secs.length}</span>` : ""}</button>`).join("")}</div></div>
@@ -17435,6 +17455,7 @@ function trSummaryHTML(ai){
 function trNum(el){ const raw = String(el.value).replace(/[, ]/g, "").trim(); if(raw === "") return ""; const n = +raw; if(isNaN(n) || n < 0) return undefined; return el.dataset.trt === "pct" ? Math.min(1, n / 100) : n; }
 function trAct(a, arg){
   switch(a){
+    case "allplan": tr.tab = "checklist"; trSave(); return detailsShowPlan(renderTransparency);
     case "example": tr = Object.assign(TR_BLANK(), JSON.parse(JSON.stringify(TR_EXAMPLE)), {view:"report", tab:"report", ex:true}); gdReset("transparency"); trView = null; store.set("ws:cur:transparency", null); trSave(); renderTransparency(); return gsay("Example loaded: Pixelry, an online platform, for 2025");
     case "reset": { const snap = {d:JSON.parse(JSON.stringify(tr)), v:trView, g:gdSnap("transparency")}; tr = TR_BLANK(); gdReset("transparency"); trView = null; store.set("ws:cur:transparency", null); trSave(); renderTransparency(); window.scrollTo(0, 0);
       withUndo("Cleared", snap, s2 => { tr = s2.d; trView = s2.v; gdRestore("transparency", s2.g); trSave(); renderTransparency(); }); return focusQuiet(document.querySelector("#view h1")); }
@@ -18640,7 +18661,7 @@ function walkOpen(route, onStart){
 // names the tool, says how long it takes and offers the finished example. The card in front of it made two starts that
 // disagreed on the time, so on these routes the card steps aside and the tool's own screen is the one start. The
 // walkthrough stays one click away under "How this works".
-const INTRO_OWN_START = ["premortem", "coppa", "dsa", "grooming", "reporting", "postmortem", "policy", "vendors", "notice", "appeal", "transparency"];
+const INTRO_OWN_START = ["premortem", "coppa", "dsa", "grooming", "reporting", "postmortem", "policy", "vendors", "notice", "appeal", "transparency", "maturity", "coverage"];
 const introOwnStart = route => { if(!INTRO_OWN_START.includes(route)) return false; if(!introSeen(route)) introMark(route); return true; };
 // orig is the tool's real render function; wrapping it keeps every existing call site (ROUTES, gdRender
 // splices, "Start over" buttons, re-renders mid-flow) working exactly as before, once the card has been seen.
@@ -20374,20 +20395,26 @@ function pxSpec(){
 }
 
 /* ---------- the report ---------- */
+// The top of the report: the score, one verdict sentence on the response with the grade. The incident's facts, the
+// grade note, phrases to soften and the counts sit at the top of Details (pxGlanceHTML).
+const pxVerdictShort = s => `The response scores ${s.score} out of 100: ${PX_PHRASE[s.grade]}.`;
 function pxVerdictHTML(d, s, acts, toast){
-  const tone = s.grade === "A" || s.grade === "B" ? "good" : s.grade === "C" ? "high" : "crit", gp = s.gaps, fails = pxFailures(d);
-  const layersHit = PX_LAYERS.filter(L => fails.some(f => f.layer === L[0])).length, pr = pxLivePromises(d).length;
-  const blame = pxBlameAll(d);
+  const tone = s.grade === "A" || s.grade === "B" ? "good" : s.grade === "C" ? "high" : "crit";
   return `<div class="card pol-sum tr-sum"><div class="tr-ring px-ring ${tone}"><b>${s.score}</b><span>of 100</span></div>
-    <div><span class="eyebrow">${esc([d.sev ? "Severity " + d.sev : "Severity not set", CATS[d.area] || "Kind of harm not set", pxDay(pxDateOf(d)) || "Date not recorded"].join(" · "))}</span>
-      <div class="verdict-row" aria-live="polite"><h2 class="pol-verdict">${esc(pxVerdict(d, s))}</h2>${gradeBadge(s.score, "The response, scored out of 100. Never the incident.")}</div>
+    <div><div class="verdict-row" aria-live="polite"><h2 class="pol-verdict">${esc(pxVerdictShort(s))}</h2>${gradeBadge(s.score, "The response, scored out of 100. Never the incident.")}</div>
+      ${toast ? `<span class="toast" id="px-toast" role="status" aria-live="polite"></span>` : ""}</div></div>`;
+}
+function pxGlanceHTML(d, s, acts){
+  const gp = s.gaps, fails = pxFailures(d), layersHit = PX_LAYERS.filter(L => fails.some(f => f.layer === L[0])).length, pr = pxLivePromises(d).length, blame = pxBlameAll(d);
+  return `<div class="rep-glance"><span class="eyebrow">${esc([d.sev ? "Severity " + d.sev : "Severity not set", CATS[d.area] || "Kind of harm not set", pxDay(pxDateOf(d)) || "Date not recorded"].join(" · "))}</span><p class="note">${esc(pxVerdict(d, s))}</p>
       <p class="note px-gnote">The grade is for the response, not the incident. A severity 1 incident handled well beats a severity 3 incident nobody led.</p>
       ${blame.length ? `<p class="note">${blame.length} phrase${blame.length === 1 ? "" : "s"} to soften before sharing: ${blame.map(b => "'" + esc(b) + "'").join(", ")}. Say what the system did, not what a person didn't.</p>` : ""}
       <div class="cp-kpis"><span class="pill">${acts.length} action${acts.length === 1 ? "" : "s"}</span><span class="pill ${fails.length ? "high" : "good"}">${fails.length} failure${fails.length === 1 ? "" : "s"} across ${layersHit} layer${layersHit === 1 ? "" : "s"}</span><span class="pill">${pr} promise${pr === 1 ? "" : "s"}</span>${gp.signalToDeclared !== null ? `<span class="pill ${gp.signalToDeclared > 240 ? "high" : "good"}">Signal to declared: ${pxMinsWords(gp.signalToDeclared)}</span>` : ""}</div>
-      ${toast ? `<span class="toast" id="px-toast" role="status" aria-live="polite"></span>` : ""}</div></div>`;
+    </div>`;
 }
+// Two lines per action: the change, then who owns it and when it is due
 function pxActionsListHTML(acts){
-  return acts.length ? `<ol class="pk-list gd-vacts">${acts.map(a => `<li><b class="px-aw">${esc(a.w.trim().replace(/\.$/, ""))}.</b> <span class="px-am">${esc(pxOwnerName(a.owner) || "No owner yet")} · due ${esc(pxDay(a.by) || "no date set")}</span></li>`).join("")}</ol>` : "";
+  return verdictActionsHTML(acts.map(a => ({t:a.w.trim().replace(/\.$/, ""), meta:`${pxOwnerName(a.owner) || "No owner yet"} · due ${pxDay(a.by) || "no date set"}`})));
 }
 // The finished example under the intro: swap it in, draw, put the visitor's own answers back. No saving, no events.
 function pxPreviewHTML(){
@@ -20439,7 +20466,8 @@ function pxReportHTML(d, s, acts){
     ${pxVerdictHTML(d, s, acts, true)}
     ${pxActionsListHTML(acts)}
     ${chapterLinkHTML("postmortem")}
-    <details class="ev-details"><summary>Details <span class="note">The document, timeline, layers, duties and promises</span></summary>
+    <details class="ev-details"${detailsOpenAttr()}><summary>Details <span class="note">The incident, the document, timeline, layers, duties and promises</span></summary>
+    ${pxGlanceHTML(d, s, acts)}
     <div class="card pol-tabs"><div class="card-h"><div class="px-tabs" role="tablist" aria-label="Report sections">${tabs.map(([k, n]) => `<button type="button" role="tab" id="px-tab-${k}" data-pxtab="${k}" aria-selected="${tab === k}" aria-controls="px-pan-${k}" tabindex="${tab === k ? 0 : -1}">${n}</button>`).join("")}</div></div>
       <div class="card-b">${tabs.map(([k]) => `<div role="tabpanel" id="px-pan-${k}" data-pxpan="${k}" aria-labelledby="px-tab-${k}" tabindex="0" ${tab === k ? "" : "hidden"}>${pxTabHTML(d, s, k)}</div>`).join("")}</div></div>
     </details>
@@ -22223,12 +22251,18 @@ function renderEval(){
   const m = n && ev.preds ? evMetrics(ev, ev.preds) : null, fresh = !ev.policy && !ev.cases.length && !ev.preds && !media;
   const steps = evSteps(media, n, m);
   view.innerHTML = head("Classifier eval", "Paste the rule and some cases, get labels from a classifier, and see what it gets wrong.", "Measure",
-      `<span class="ev-pw-head">${poweredBy(evPowered())}</span><span class="toast" id="ev-toast" aria-live="polite"></span>${fresh ? "" : `<button type="button" class="btn sm" data-ev="reset">Start over</button>`}<button type="button" class="btn sm${m ? "" : " ev-nores"}" data-ev="save"><svg><use href="#i-save"/></svg><span>${wsSaveLabel("eval", ev)}</span></button>${m ? `<button type="button" class="btn sm primary" data-ev="dl"><svg><use href="#i-download"/></svg>Download</button><button type="button" class="btn sm" data-ev="sharelink">Copy link</button>` : ""}`)
+      // The house header row: Download once there are results, and the More menu with the rest
+      `<span class="ev-pw-head">${poweredBy(evPowered())}</span>` + reportHeaderActions({
+        download:m ? {attrs:'data-ev="dl"', label:DOWNLOAD_LABEL, icon:"download"} : null,
+        share:m ? {attrs:'data-ev="sharelink"', label:COPY_LINK_LABEL} : null,
+        save:{attrs:'data-ev="save"', label:wsSaveLabel("eval", ev), icon:"save"},
+        reset:fresh ? null : {attrs:'data-ev="reset"', label:START_OVER_LABEL}
+      }, `<span class="toast" id="ev-toast" aria-live="polite"></span>`))
     + `<div class="ev-root cp-root">
     <div class="ev-top"><div class="segs ev-kind" role="group" aria-label="What the classifier looks at"><button type="button" data-evkind="text" aria-pressed="${!media}">Text</button><button type="button" data-evkind="media" aria-pressed="${media}">Images &amp; video</button></div>
       <ol class="ev-steps" aria-label="Steps">${steps.map((s, i) => `<li class="${s.st}"><button type="button" data-evjump="${s.id}" aria-current="${s.st === "now" ? "step" : "false"}"><span class="ev-stn" aria-hidden="true">${s.st === "done" ? "✓" : i + 1}</span>${s.n}<span class="visually-hidden">: ${s.st === "done" ? "done" : s.st === "now" ? "current step" : "not yet"}</span></button></li>`).join("")}</ol></div>
     ${fresh ? evHeroHTML() : ""}
-    ${ev.ex && !media ? `<div class="banner ev-ex"><span><strong>This is the example:</strong> a harassment rule as many platforms write it, and 24 comments of the kinds classifiers get wrong.${m && ev.mode === "policy" ? " The labels came from Claude prompted with the rule alone: a simulated run, graded by Claude against the rule, so the shape is real and the numbers are illustrative. It gets the easy cases and fails the ones that matter." : ""} Change the right answers, add cases, or start over (top right) with your own rule.</span></div>` : ""}
+    ${ev.ex && !media ? `<div class="banner ev-ex"><span><strong>This is the example:</strong> a harassment rule as many platforms write it, and 24 comments of the kinds classifiers get wrong.${m && ev.mode === "policy" ? " The labels came from Claude prompted with the rule alone: a simulated run, graded by Claude against the rule, so the shape is real and the numbers are illustrative. It gets the easy cases and fails the ones that matter." : ""} Change the right answers, add cases, or start over with your own rule from the ⋯ menu.</span></div>` : ""}
     ${media ? evMediaHTML(steps[0]) : evStepHTML(steps[0], 0, evStep1HTML(n)) + evStepHTML(steps[1], 1, evStep2HTML(n))}
     ${evStepHTML(steps[steps.length - 1], steps.length - 1, m ? evResultsHTML(m, media) : evWaitHTML(media))}
     ${m && !media && typeof evLoopHTML === "function" ? evLoopHTML() : ""}

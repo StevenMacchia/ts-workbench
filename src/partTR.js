@@ -255,16 +255,17 @@ function trReportHTML(ai){
     ${tr.ex ? `<div class="banner"><span><strong>This is an example:</strong> Pixelry, an online platform, for 2025. Start over to write your own report.</span><button type="button" class="btn sm" data-tr="reset">Start over</button></div>` : ""}
     <div class="card pol-sum tr-sum">
       <div class="tr-ring"><b>${p.pct}%</b><span>complete</span></div>
-      <div><span class="eyebrow">Service type: ${esc(TR_TIERS[trRank(tr.tier)][1])} · ${esc(String(tr.year))}</span>
-        <div class="verdict-row" aria-live="polite"><h2 class="pol-verdict">${p.missing.length ? `${p.missing.length} section${p.missing.length === 1 ? "" : "s"} still need${p.missing.length === 1 ? "s" : ""} numbers before you publish` : "Every section the DSA asks for is filled in"}. ${esc(trDue())}</h2>${gradeBadge(p.pct, "Share of required DSA transparency sections filled in")}</div>
-        ${bench !== null ? `<p class="bench-line">Typical for a growth-stage social media company like the built-in example (Pixelry): ${bench}% complete</p>` : ""}
-        ${trExempt() ? `<p class="note">As a micro or small enterprise you may be exempt, so this can be a voluntary report.</p>` : ""}
+      <div>
+        <div class="verdict-row" aria-live="polite"><h2 class="pol-verdict">${p.missing.length ? `${p.missing.length} section${p.missing.length === 1 ? "" : "s"} still need${p.missing.length === 1 ? "s" : ""} numbers before you publish` : "Every section the DSA asks for is filled in"}.</h2>${gradeBadge(p.pct, "Share of required DSA transparency sections filled in")}</div>
         ${catOver.length ? `<p class="pol-err">Your category breakdown adds up to more than your total for ${catOver.join(" and ")}. Categories shouldn't double count.</p>` : ""}
         <span class="toast" id="tr-toast" role="status" aria-live="polite"></span></div>
     </div>
-    ${actions.length ? `<ol class="pk-list gd-vacts">${actions.map(a => `<li><b>${esc(a.t)}</b> ${esc(a.sub)}</li>`).join("")}</ol>` : ""}
+    ${verdictActionsHTML(actions.map(a => ({t:a.t, meta:a.sub.replace(/\.$/, "")})), p.missing.length > actions.length ? {n:p.missing.length, attrs:'data-tr="allplan"'} : null)}
     ${chapterLinkHTML("transparency")}
-    <details class="ev-details"${detailsOpenAttr()}><summary>Details <span class="note">Counts by category, the report, what the DSA asks for, Claude's summary</span></summary>
+    <details class="ev-details"${detailsOpenAttr()}><summary>Details <span class="note">When it is due, counts by category, the report, what the DSA asks for</span></summary>
+    <div class="rep-glance"><span class="eyebrow">Service type: ${esc(TR_TIERS[trRank(tr.tier)][1])} · ${esc(String(tr.year))}</span><p class="note">${esc(trDue())}</p>
+      ${bench !== null ? `<p class="bench-line">Typical for a growth-stage social media company like the built-in example (Pixelry): ${bench}% complete</p>` : ""}
+      ${trExempt() ? `<p class="note">As a micro or small enterprise you may be exempt, so this can be a voluntary report.</p>` : ""}</div>
     ${trCatTableHTML() ? `<div class="card tr-cat-top"><span class="eyebrow">By category</span><h3 class="pol-lbl" style="margin:2px 0 10px">Notices and own-initiative measures</h3>${trCatTableHTML()}<p class="note">The DSA's own breakdown, straight from your numbers. The full report, in article order, is in the tabs below.</p></div>` : ""}
     <div class="card pol-tabs"><div class="card-h"><div class="segs" role="group" aria-label="Report sections">
       ${[["report", "The report"], ["checklist", "What the DSA asks for"], ["summary", "Summary by Claude"]].map(([k, n]) => `<button type="button" data-trtab="${k}" aria-pressed="${tab === k}">${n}${k === "checklist" ? ` <span class="mono" style="opacity:.6">${secs.length - p.missing.length}/${secs.length}</span>` : ""}</button>`).join("")}</div></div>
@@ -306,6 +307,7 @@ function trSummaryHTML(ai){
 function trNum(el){ const raw = String(el.value).replace(/[, ]/g, "").trim(); if(raw === "") return ""; const n = +raw; if(isNaN(n) || n < 0) return undefined; return el.dataset.trt === "pct" ? Math.min(1, n / 100) : n; }
 function trAct(a, arg){
   switch(a){
+    case "allplan": tr.tab = "checklist"; trSave(); return detailsShowPlan(renderTransparency);
     case "example": tr = Object.assign(TR_BLANK(), JSON.parse(JSON.stringify(TR_EXAMPLE)), {view:"report", tab:"report", ex:true}); gdReset("transparency"); trView = null; store.set("ws:cur:transparency", null); trSave(); renderTransparency(); return gsay("Example loaded: Pixelry, an online platform, for 2025");
     case "reset": { const snap = {d:JSON.parse(JSON.stringify(tr)), v:trView, g:gdSnap("transparency")}; tr = TR_BLANK(); gdReset("transparency"); trView = null; store.set("ws:cur:transparency", null); trSave(); renderTransparency(); window.scrollTo(0, 0);
       withUndo("Cleared", snap, s2 => { tr = s2.d; trView = s2.v; gdRestore("transparency", s2.g); trSave(); renderTransparency(); }); return focusQuiet(document.querySelector("#view h1")); }
