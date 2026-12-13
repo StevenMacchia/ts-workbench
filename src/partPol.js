@@ -9,7 +9,7 @@ try{
     window.claude.use("sample").then(ns => { SAMPLER = ns; if(hashNow()==="policy") renderPolicy(); }).catch(()=>{});
   }
 }catch(e){}
-const POL_BLANK = () => ({rule:"", company:"", look:null, type:"social", product:"", youth:"", regions:["us","eu","uk"], enforce:[], actions:[], concerns:"", depth:"default", heur:null, result:null, ts:null, filter:"all"});
+const POL_BLANK = () => ({rule:"", company:"", look:null, type:"social", product:"", youth:"", regions:["us","eu","uk"], enforce:[], actions:[], concerns:"", depth:"default", heur:null, result:null, ts:null, filter:"all", ex:false});
 let pol = Object.assign(POL_BLANK(), store.get("pol", null) || {});
 let polRun = {busy:false, ctl:null, stage:0, timer:null, err:"", aiOff:false, looking:false};
 const savePol = () => store.set("pol", pol);
@@ -217,7 +217,7 @@ function polLookHTML(){
   return `<div class="banner pol-look ok"><span><strong>Filled in from Claude's knowledge of ${esc(l.name)}.</strong> Check the platform type, audience, regions and description below, and add anything recent.${l.uncertain ? " " + esc(l.uncertain) : ""}</span>${l.prev ? `<button type="button" class="btn sm" id="pol-lookundo">Undo</button>` : ""}</div>`;
 }
 async function polAnalyze(){
-  polReadForm(); pol.rule = pol.rule.trim();
+  polReadForm(); pol.rule = pol.rule.trim(); pol.ex = false;
   if(!pol.rule){ polRun.err = "Paste or write a rule first."; return renderPolicy(); }
   pol.heur = polHeuristics(pol.rule); pol.result = null; pol.ts = Date.now(); pol.filter = "all"; polRun.err = "";
   // Running always moves on to the report, which shows the instant checks straight away while Claude works

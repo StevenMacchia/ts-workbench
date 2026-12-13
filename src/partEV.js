@@ -356,6 +356,8 @@ function renderEval(){
   if(typeof gdCur !== "undefined") gdCur = null;
   const media = evMediaView() && typeof evMediaHTML === "function", n = ev.cases.length && !!ev.media === media ? ev.cases.length : 0;
   const m = n && ev.preds ? evMetrics(ev, ev.preds) : null, fresh = !ev.policy && !ev.cases.length && !ev.preds && !media;
+  // Nothing entered yet and Start not pressed: the one start screen, the same shape as every guided tool's
+  if(fresh && evView !== "page") return evStartRender();
   const steps = evSteps(media, n, m);
   view.innerHTML = head("Classifier eval", "Paste the rule and some cases, get labels from a classifier, and see what it gets wrong.", "Measure",
       // The house header row: Download once there are results, and the More menu with the rest
@@ -368,7 +370,6 @@ function renderEval(){
     + `<div class="ev-root cp-root">
     <div class="ev-top"><div class="segs ev-kind" role="group" aria-label="What the classifier looks at"><button type="button" data-evkind="text" aria-pressed="${!media}">Text</button><button type="button" data-evkind="media" aria-pressed="${media}">Images &amp; video</button></div>
       <ol class="ev-steps" aria-label="Steps">${steps.map((s, i) => `<li class="${s.st}"><button type="button" data-evjump="${s.id}" aria-current="${s.st === "now" ? "step" : "false"}"><span class="ev-stn" aria-hidden="true">${s.st === "done" ? "✓" : i + 1}</span>${s.n}<span class="visually-hidden">: ${s.st === "done" ? "done" : s.st === "now" ? "current step" : "not yet"}</span></button></li>`).join("")}</ol></div>
-    ${fresh ? evHeroHTML() : ""}
     ${ev.ex && !media ? `<div class="banner ev-ex"><span><strong>This is the example:</strong> a harassment rule as many platforms write it, and 24 comments of the kinds classifiers get wrong.${m && ev.mode === "policy" ? " The labels came from Claude prompted with the rule alone: a simulated run, graded by Claude against the rule, so the shape is real and the numbers are illustrative. It gets the easy cases and fails the ones that matter." : ""} Change the right answers, add cases, or start over with your own rule from the ⋯ menu.</span></div>` : ""}
     ${media ? evMediaHTML(steps[0]) : evStepHTML(steps[0], 0, evStep1HTML(n)) + evStepHTML(steps[1], 1, evStep2HTML(n))}
     ${evStepHTML(steps[steps.length - 1], steps.length - 1, m ? evResultsHTML(m, media) : evWaitHTML(media))}
@@ -388,9 +389,19 @@ function evSteps(media, n, m){
     {id:"ev-s3", n:"Results", t:"Results", st:m ? "done" : "todo", txt:m ? `${m.correct} of ${m.n} right` : "After step 2"}];
 }
 const evStepHTML = (s, i, body) => `<section class="card ev-step ${s.st}" id="${s.id}" aria-labelledby="${s.id}-h"><div class="ev-sh"><span class="pol-num" aria-hidden="true">${s.st === "done" ? "✓" : i + 1}</span><div class="ev-sht"><h2 class="pol-lbl" id="${s.id}-h">${s.t}</h2><span class="note">${s.txt}</span></div></div><div class="ev-sb">${body}</div></section>`;
-const evHeroHTML = () => `<div class="card ev-hero"><span class="eyebrow">New here?</span><h2>Try the example</h2><p>A harassment rule and 24 tricky comments, scored by a free model in your browser.</p>
-    <p class="note ev-whatfree">No Claude account? Use the free in-browser model or paste your own classifier's labels.</p>
-    <div class="pol-run"><button type="button" class="btn primary" data-ev="quick">Try the example</button><button type="button" class="btn" data-ev="example">See a finished example</button><span class="note">About a minute. Then change the answers, add cases, or start with your own rule.</span></div></div>`;
+// The one start screen (the purpose card steps aside for it, INTRO_OWN_START): the name, one line, Start with the time
+// beside it, then quiet ways in with the finished example first. "Try the example" runs the free in-browser model on the
+// example cases, the old "New here?" panel's offer, now a link here rather than a second start inside the page.
+const EV_TIME = "A few minutes";
+function evStartRender(){
+  view.innerHTML = `<div class="gd gd-s-intro" style="--tc:var(--t-mx)">${typeof headStrip === "function" ? headStrip() : ""}<span class="toast" id="ev-toast" role="status" aria-live="polite"></span><div class="gd-w gd-intro gd-one">
+    <span class="gd-tool">${tileHTML("eval", "measure", "sm")}Classifier eval</span>
+    <h1>Does your classifier apply your rule?</h1>
+    <p class="gd-lead">Paste a rule and some cases, get labels from a classifier, and see what it gets wrong.</p>
+    <div class="gd-a"><button type="button" class="btn primary gd-cta" data-ev="start">Start ${icon("arrow")}</button><span class="gd-time">${EV_TIME}</span></div>
+    <div class="gd-alt"><button type="button" class="ov-link" data-ev="example">See a finished example</button><button type="button" class="ov-link" data-ev="quick">Try the example with a free model in your browser</button></div>
+  </div></div>`;
+}
 const evWaitHTML = media => `<p class="note ev-wait">${media ? "Once the list is scored: how many it got right, the items it got wrong, and what to change." : "Once a classifier has labeled the cases: how many it got right, the cases it got wrong, and what to change."}</p>${media ? "" : `<button type="button" class="pol-add" data-ev="example">See a finished example first</button>`}`;
 
 /* ---------- step 1: the rule and the cases ---------- */
@@ -513,6 +524,7 @@ function evRunsHTML(){
 function evAct(a){
   switch(a){
     case "example": ev = Object.assign(EV_BLANK(), JSON.parse(JSON.stringify(EV_EXAMPLE))); gdReset("eval"); evView = "page"; EVU.all = false; EVRUN.err = ""; store.set("ws:cur:eval", null); evSave(); renderEval(); window.scrollTo(0, 0); return gsay("Example loaded: a harassment rule, labeled by Claude prompted with the rule alone");
+    case "start": evView = "page"; renderEval(); window.scrollTo(0, 0); { const t = $("#ev-policy-in"); if(t && t.focus) t.focus(); } return;
     case "quick": { const X = JSON.parse(JSON.stringify(EV_EXAMPLE)); ev = Object.assign(EV_BLANK(), {name:"Harassment rule", policy:X.policy, content:X.content, labels:X.labels, n:X.n, cases:X.cases, mode:"baseline", ex:true}); gdReset("eval"); evView = "page"; EVU.all = false; EVRUN.err = ""; store.set("ws:cur:eval", null); evSave(); renderEval(); evGoStep("ev-s2"); return typeof evbRun === "function" ? evbRun() : undefined; }
     case "reset": { const snap = JSON.parse(JSON.stringify(ev)); ev = EV_BLANK(); gdReset("eval"); evView = null; EVRUN.err = ""; EVU.all = EVU.own = EVU.opts = EVU.details = false; EVL.own = EVL.paste = EVL.manifest = ""; store.set("ws:cur:eval", null); evSave(); renderEval(); window.scrollTo(0, 0); withUndo("Cleared", snap, s2 => { ev = s2; evSave(); renderEval(); }); return focusQuiet(document.querySelector("#view h1")); }
     case "usepol": ev.policy = evPolRule(); ev.ex = false; evSave(); { const t = $("#ev-policy-in"); if(t) t.value = ev.policy; } evPaint(); return gsay("Rule copied from the policy stress-tester");

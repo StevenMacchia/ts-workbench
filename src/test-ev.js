@@ -9,8 +9,13 @@ const body = function(){
   const where = h => (h.match(/.{60}(undefined|NaN|\[object).{30}/) || [""])[0];
   evbRun = () => "stubbed"; // the free model never loads in a test
   // a blank tool: one page, three steps, the example a click away, step 2 waiting on step 1
-  ev = EV_BLANK(); renderEval(); let h = view.innerHTML; if(bad(h)) throw new Error("blank page bad: " + where(h));
-  eq(/Try the example/.test(h) && /data-ev="quick"/.test(h), true, "the first visit leads with the example");
+  // a blank tool opens on the one start screen: the name, one line, Start with the time, quiet ways in with the example first
+  ev = EV_BLANK(); evView = null; renderEval(); let h = view.innerHTML; if(bad(h)) throw new Error("blank start bad: " + where(h));
+  eq(/class="gd-w gd-intro gd-one"/.test(h) && /data-ev="start"/.test(h) && /<span class="gd-time">A few minutes<\/span>/.test(h), true, "the first visit opens on one start screen");
+  eq(h.indexOf('data-ev="example">See a finished example') > 0 && h.indexOf('data-ev="example"') < h.indexOf('data-ev="quick"'), true, "the finished example first, then trying it with the free model");
+  eq(/data-evjump=|ev-hero|New here/.test(h), false, "no steps and no second start panel behind it");
+  evAct("start"); h = view.innerHTML; if(bad(h)) throw new Error("blank page bad: " + where(h));
+  eq(/ev-hero|New here\?/.test(h), false, "Start opens the page itself, without the old Try the example panel");
   eq((h.match(/data-evjump="ev-s/g) || []).length, 3, "three steps in the strip"); eq(/class="card ev-step now" id="ev-s1"/.test(h) && /class="card ev-step todo" id="ev-s2"/.test(h), true, "step 1 current, step 2 waiting");
   eq(/data-ev="excases"/.test(h) && /data-ev="own"/.test(h) && /data-ev="useex"/.test(h) && /id="ev-policy-in"/.test(h), true, "the rule box, the example rule, the example cases and a paste box");
   eq((h.match(/data-evmode="[a-z]+" disabled/g) || []).length, 3, "the three ways to get labels wait for cases"); eq(/Add cases in step 1 first/.test(h), true, "and say so");

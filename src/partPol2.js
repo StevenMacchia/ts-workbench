@@ -69,7 +69,7 @@ function polSpec(){
     intro:{title:"Would your reviewers agree on this rule?", lead:"Paste a rule and say what worries you. Get the words reviewers read differently and the cases it forgets.",
       note:"No Claude account? Instant rubric checks here. Open in Claude for the full review.",
       facts:[["About 4 minutes", "Nine short questions. Only the rule is required."], [ai ? "Claude's review" : "Instant checks", ai ? "Runs on your own Claude account, only when you click." : "A transparent rubric runs in your browser. Open in Claude to unlock Claude's review."], ["Nothing leaves your browser", "Except the review you ask Claude for."]], start:"Start"},
-    alt:[{n:"Fill everything in on one page", run:() => { polView = "page"; renderPolicy(); window.scrollTo(0, 0); focusQuiet(document.querySelector("#view h1")); }}, {n:"Load a complete example", run:() => { pol = Object.assign(POL_BLANK(), JSON.parse(JSON.stringify(POL_FULL_EXAMPLE)), {depth:pol.depth}); polRun.err = ""; store.set("ws:cur:policy", null); savePol(); gdReset("policy"); renderPolicy(); window.scrollTo(0, 0); gsay("Complete example loaded. Run the test to see the full report"); }}],
+    alt:[{n:"Fill everything in on one page", run:() => { polView = "page"; renderPolicy(); window.scrollTo(0, 0); focusQuiet(document.querySelector("#view h1")); }}, {n:"See a finished example", run:() => polShowExample()}],
     steps, finish:ai ? "Run the test" : "Run the instant checks",
     preview:polPreviewHTML,
     bind:() => { $$("[data-polex]").forEach(b => b.onclick = () => { pol.rule = POL_EXAMPLES[+b.dataset.polex][1]; pol.heur = null; pol.result = null; savePol(); renderPolicy(); const t = view.querySelector(".gd-text .input"); if(t) t.focus(); });
@@ -94,6 +94,7 @@ function renderPolicy(){
           share:{attrs:'id="pol-sharelink"', label:COPY_LINK_LABEL},
           save:{attrs:'id="pol-save"', label:wsSaveLabel("policy"), icon:"save"},
           reset:{attrs:'id="pol-reset"', label:START_OVER_LABEL},
+          example:pol.ex ? null : {attrs:'data-polexample="1"', label:SEE_EXAMPLE_LABEL},
           extra:DL ? [{attrs:'id="pol-copyrep"', label:"Copy as text", icon:"copy"}] : []
         }))
     : head("Policy stress-tester", "Find where reviewers would disagree, what your rule forgets, and how it holds up against real edge cases.", "Build safely",
@@ -172,6 +173,26 @@ function polSetupHTML(ai){
 
 /* ---------- step two: the report, with findings in tabs ---------- */
 const POL_TABS = [["cases","Edge cases"],["wording","Wording and gaps"],["rewrite","Suggested rewrite"],["team","For your team"],["laws","Laws"],["checks","Instant checks"]];
+// The finished example: the full example rule run through the instant checks, opened on its report, the same as every
+// other tool's "See a finished example" (it used to fill in the answers and stop)
+function polShowExample(){
+  if(polRun.ctl) polRun.ctl.abort();
+  pol = Object.assign(POL_BLANK(), JSON.parse(JSON.stringify(POL_FULL_EXAMPLE)), {depth:pol.depth, ex:true});
+  pol.heur = polHeuristics(pol.rule); pol.result = null; pol.ts = Date.now(); pol.view = "report"; pol.rtab = "checks";
+  polRun.err = ""; polView = null; store.set("ws:cur:policy", null); gdReset("policy"); savePol(); renderPolicy(); window.scrollTo(0, 0);
+  if(typeof focusQuiet === "function" && document.querySelector) focusQuiet(document.querySelector("#view h1"));
+}
+// The three things to fix first, as two-line rows: from Claude's review its gaps then its vague terms, otherwise the
+// instant checks' issues then notes. Each finding splits into its point and the rest of the sentence.
+function polTopActions(){
+  const h = pol.heur, r = pol.result, split = t => { t = String(t || ""); const k = t.search(/: |\. /); return k > 0 ? {t:t.slice(0, k), meta:vactShort(t.slice(k + 2).replace(/\.$/, ""), 14)} : {t:t.replace(/\.$/, ""), meta:""}; };
+  if(r){
+    const all = (r.gaps || []).map(g => ({t:g.gap, meta:vactShort(g.why, 14)})).concat((r.vague_terms || []).map(v => ({t:`Pin down “${v.term}”`, meta:vactShort(v.suggest || v.why, 14)})));
+    return {items:all.slice(0, 3), n:all.length};
+  }
+  const issues = h.findings.filter(f => f[0] === "warn").concat(h.findings.filter(f => f[0] === "info"));
+  return {items:issues.slice(0, 3).map(f => split(f[1])), n:issues.length};
+}
 function polReportHTML(ai){
   const h = pol.heur, r = pol.result;
   const ctx = [labelOf(PLATFORMS, pol.type), pol.youth ? labelOf(YOUTH, pol.youth) : "", pol.regions.length ? pol.regions.map(k => k.toUpperCase()).join(", ") : ""].filter(Boolean);
@@ -179,36 +200,40 @@ function polReportHTML(ai){
     : k === "team" ? r.reviewer_checklist.length + r.open_questions.length + r.enforcement_risks.length : k === "laws" ? r.legal.length : h.findings.length;
   const tabs = r ? POL_TABS.filter(([k]) => k === "checks" || count(k)) : [];
   const tab = tabs.some(([k]) => k === pol.rtab) ? pol.rtab : tabs.length ? tabs[0][0] : "checks";
-  const score = r ? r.score : h.score, bench = polBenchRange();
+  const score = r ? r.score : h.score, bench = polBenchRange(), top = polTopActions();
+  // Verdict first: the score ring, one verdict sentence with the grade, three rows, one link to all of them, the chapter
+  // link, then Details holding the counts, the rule tested and every check. A running or failed Claude review, and the
+  // offer to run one where Claude is available, stay in view above Details.
   return `<div class="pol-report" aria-live="polite">
     ${pol.shared ? shareBannerHTML('data-polunshare="1"') : ""}
+    ${pol.ex ? `<div class="banner"><span><strong>This is an example:</strong> the harassment rule of a live-streaming chat app for gamers, through the instant checks. Start over to test your own rule.</span><button type="button" class="btn sm" data-polreset="1">Start over</button></div>` : ""}
     <div class="card pol-sum">
       ${polRing(score, 96)}
-      <div><span class="eyebrow">${r ? "Claude's clarity score" : "Instant clarity score"}</span>
-        <div class="verdict-row" aria-live="polite"><h2 class="pol-verdict">${r ? esc(r.summary) : h.score>=75 ? "Reasonably clear, with a few gaps" : h.score>=50 ? "Workable, but reviewers will disagree on some cases" : "Too vague to enforce consistently"}</h2>${gradeBadge(score, r ? "Claude's clarity score out of 100" : "Instant heuristic clarity score out of 100")}</div>
-        <p class="note">${+h.words || 0} words · instant score ${+h.score || 0}/100 on ${h.findings.length} checks${r ? ` · Claude ${r.score}/100${pol.depth==="deep"?" · deep review":""}` : ""}</p>
-        ${bench ? `<p class="bench-line">Typical range among the built-in example rules: ${bench.min}–${bench.max}</p>` : ""}
-        ${r && r.strengths.length ? `<div class="pol-strengths">${r.strengths.map(s=>`<span><svg><use href="#i-check"/></svg>${esc(s)}</span>`).join("")}</div>` : ""}
-        <span class="toast" id="pol-toast" role="status" aria-live="polite"></span>
-        ${chapterLinkHTML("policy")}</div>
+      <div><div class="verdict-row" aria-live="polite"><h2 class="pol-verdict">${r ? esc(r.summary) : h.score>=75 ? "Reasonably clear, with a few gaps" : h.score>=50 ? "Workable, but reviewers will disagree on some cases" : "Too vague to enforce consistently"}</h2>${gradeBadge(score, r ? "Claude's clarity score out of 100" : "Instant clarity score out of 100")}</div>
+        <span class="toast" id="pol-toast" role="status" aria-live="polite"></span></div>
     </div>
-
+    ${verdictActionsHTML(top.items, top.n > top.items.length ? {n:top.n, attrs:'data-polall="1"'} : null)}
+    ${chapterLinkHTML("policy")}
+    ${polRun.busy ? `<div class="card pol-sec pol-busy"><div class="pol-spin" aria-hidden="true"></div><div><b id="pol-stage" aria-live="polite">${POL_PHASE[polRun.phase || "thinking"]}…</b><p class="note">${pol.depth==="deep" ? "A deep review usually takes one to two minutes." : "Claude's review usually takes 20 to 60 seconds."} The score above and the instant checks in Details stand while you wait.</p></div><button type="button" class="btn sm" id="pol-stop">Stop</button></div>` : ""}
+    ${polRun.err ? `<div class="pol-err" role="alert">${esc(polRun.err)}${ai ? ` <button type="button" class="btn sm" id="pol-run">Try again</button>` : ""}</div>` : ""}
+    ${!r && !polRun.busy && !polRun.err && ai ? `<div class="banner pol-more"><span><strong>These are the instant checks.</strong> Claude's review adds edge cases for your platform, a clearer rewrite, a reviewer checklist and matching laws.</span><button type="button" class="btn sm primary" id="pol-run">Stress-test with Claude ${icon("arrow")}</button></div>` : ""}
+    <details class="ev-details"${detailsOpenAttr()}><summary>Details <span class="note">${r ? "The score, the rule tested and Claude's review" : "The score, the rule tested and every check"}</span></summary>
+    <div class="rep-glance"><span class="eyebrow">${r ? "Claude's clarity score" : "Instant clarity score"}</span>
+      <p class="note">${+h.words || 0} words · instant score ${+h.score || 0}/100 on ${h.findings.length} checks${r ? ` · Claude ${+r.score || 0}/100${pol.depth==="deep"?" · deep review":""}` : ""}</p>
+      ${bench ? `<p class="bench-line">Typical range among the built-in example rules: ${bench.min}–${bench.max}</p>` : ""}
+      ${r && r.strengths.length ? `<div class="pol-strengths">${r.strengths.map(s=>`<span><svg><use href="#i-check"/></svg>${esc(s)}</span>`).join("")}</div>` : ""}
+      ${!r && !ai && !polRun.busy && !polRun.err ? `<p class="note pol-more-n">These are the instant checks, and they can't give you edge cases for your platform, a clearer rewrite, a reviewer checklist or matching laws. Open this page in Claude while signed in to add Claude's review.</p>` : ""}</div>
     <div class="pol-tested">
       <div class="pol-tested-r"><span class="eyebrow">Rule tested</span><blockquote>${esc(pol.rule)}</blockquote></div>
       <div class="pol-tested-c"><span class="eyebrow">Context</span><p>${pol.company ? `<b>${esc(pol.company.trim())}</b> · ` : ""}${ctx.map(esc).join(" · ") || "None given"}</p>
         ${r && r.assumptions.length ? `<details class="pol-assume"><summary>Claude made ${r.assumptions.length} assumption${r.assumptions.length === 1 ? "" : "s"}</summary><ul>${r.assumptions.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}
         <button type="button" class="pol-add" data-poledit="1">Edit the rule or context</button></div>
     </div>
-
-    ${polRun.busy ? `<div class="card pol-sec pol-busy"><div class="pol-spin" aria-hidden="true"></div><div><b id="pol-stage" aria-live="polite">${POL_PHASE[polRun.phase || "thinking"]}…</b><p class="note">${pol.depth==="deep" ? "A deep review usually takes one to two minutes." : "Claude's review usually takes 20 to 60 seconds."} The instant checks are below while you wait.</p></div><button type="button" class="btn sm" id="pol-stop">Stop</button></div>` : ""}
-    ${polRun.err ? `<div class="pol-err" role="alert">${esc(polRun.err)}${ai ? ` <button type="button" class="btn sm" id="pol-run">Try again</button>` : ""}</div>` : ""}
-    ${!r && !polRun.busy && !polRun.err ? (ai ? `<div class="banner pol-more"><span><strong>These are the instant checks.</strong> Claude's review adds edge cases for your platform, a clearer rewrite, a reviewer checklist and matching laws.</span><button type="button" class="btn sm primary" id="pol-run">Stress-test with Claude ${icon("arrow")}</button></div>`
-      : `<p class="note pol-more-n">These are the instant checks, and they can't give you edge cases for your platform, a clearer rewrite, a reviewer checklist or matching laws. Open this page in Claude while signed in to add Claude's review.</p>`) : ""}
-
     ${r ? `<div class="card pol-tabs" id="pol-tabs">
       <div class="card-h"><div class="segs" role="group" aria-label="Report sections">${tabs.map(([k, n]) => `<button type="button" data-poltab="${k}" aria-pressed="${tab === k}">${n} <span class="mono" style="opacity:.6">${k === "rewrite" ? "" : count(k)}</span></button>`).join("")}</div></div>
       <div class="card-b">${polTabHTML(tab)}</div></div>`
-    : `<div class="card pol-sec"><h4>Instant checks <span class="note">A transparent rubric, run in your browser</span></h4>${polTabHTML("checks")}</div>`}
+    : `<div class="card pol-sec" id="pol-tabs"><h4>Instant checks <span class="note">A transparent rubric, run in your browser</span></h4>${polTabHTML("checks")}</div>`}
+    </details>
   </div>`;
 }
 function polTabHTML(tab){
@@ -255,7 +280,12 @@ function polBind(){
   const loadFull = () => { pol = Object.assign(POL_BLANK(), JSON.parse(JSON.stringify(POL_FULL_EXAMPLE)), {depth:pol.depth}); polRun.err = ""; store.set("ws:cur:policy", null); savePol(); renderPolicy(); gsay("Complete example loaded. Run the test at the bottom to see the full report."); };
   const full = $("#pol-full"); if(full) full.onclick = loadFull;
   // Start over: a blank test, back at the guided intro. A running Claude review is stopped first.
-  const reset = $("#pol-reset"); if(reset) reset.onclick = () => { if(polRun.ctl) polRun.ctl.abort(); const snap = JSON.parse(JSON.stringify(pol)); pol = Object.assign(POL_BLANK(), {depth:pol.depth}); polRun.err = ""; polView = null; store.set("ws:cur:policy", null); gdReset("policy"); savePol(); renderPolicy(); window.scrollTo(0, 0); focusQuiet(document.querySelector("#view h1")); withUndo("Cleared", snap, s2 => { pol = s2; savePol(); renderPolicy(); }); };
+  const polResetDo = () => { if(polRun.ctl) polRun.ctl.abort(); const snap = JSON.parse(JSON.stringify(pol)); pol = Object.assign(POL_BLANK(), {depth:pol.depth}); polRun.err = ""; polView = null; store.set("ws:cur:policy", null); gdReset("policy"); savePol(); renderPolicy(); window.scrollTo(0, 0); focusQuiet(document.querySelector("#view h1")); withUndo("Cleared", snap, s2 => { pol = s2; savePol(); renderPolicy(); }); };
+  const reset = $("#pol-reset"); if(reset) reset.onclick = polResetDo;
+  $$("[data-polreset]").forEach(b => b.onclick = polResetDo);
+  $$("[data-polexample]").forEach(b => b.onclick = polShowExample);
+  // See all N: Details opens on every check (or on Claude's wording notes)
+  $$("[data-polall]").forEach(b => b.onclick = () => { pol.rtab = pol.result ? "wording" : "checks"; savePol(); detailsShowPlan(renderPolicy); });
   const shl = $("#pol-sharelink"); if(shl) shl.onclick = () => shareCopy("policy", pol, {rule:pol.rule.slice(0, 120), type:pol.type, score:pol.heur ? pol.heur.score : null}, $("#pol-toast"));
   const uns = $$("[data-polunshare]"); uns.forEach(b => b.onclick = () => { pol.shared = false; savePol(); const msg = wsSaveTool("policy", pol, "Policy: " + pol.rule.slice(0, 48) + (pol.rule.length > 48 ? "…" : "")); renderPolicy(); flashIn($("#pol-toast"), msg); });
   const info = $("#pol-info"); if(info && info.addEventListener) info.addEventListener("toggle", () => store.set("pol:info", info.open));
