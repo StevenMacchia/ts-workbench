@@ -22,6 +22,17 @@ polView = "page"; renderPolicy(); if(bad(view.innerHTML)) throw new Error("empty
 POL_EXAMPLES.forEach(([n, rule]) => { const h = polHeuristics(rule); out.push("  " + n.padEnd(15) + "instant score " + h.score + " · vague: " + h.vague.map(v=>v.term).join(", ")); });
 const strong = "Harassment means repeatedly targeting a person with unwanted insults, threats or sexual comments, for example sending messages after being blocked. We allow news reporting, satire and counter-speech. First violations get a warning; repeat violations lead to suspension.";
 out.push("well-written rule instant score: " + polHeuristics(strong).score);
+// See a finished example opens the finished report, verdict first: the ring and one verdict with the grade, three rows, one
+// link to every check, the chapter link, then Details holding the counts, the rule tested and the checks
+{ const pv = polView, pk = pol; polView = null; gdReset("policy"); pol = POL_BLANK(); renderPolicy(); const ix = gdCur.alt.findIndex(a => a.n === "See a finished example");
+  if(ix < 0) throw new Error("the start screen offers See a finished example");
+  gdCur.alt[ix].run(); const h = view.innerHTML, d = h.indexOf('class="ev-details"'), top = h.slice(0, d);
+  if(bad(h) || pol.view !== "report" || !pol.heur || !pol.ex) throw new Error("the example should open on its report");
+  if(!top.includes("This is an example") || !top.includes('class="pol-verdict"') || !top.includes('class="grade')) throw new Error("the report should open on the example banner, the verdict and the grade");
+  if((top.split("<li>").length - 1) !== 3 || !top.includes('class="vact-meta"') || !top.includes('data-polall="1"')) throw new Error("three two-line rows and See all, above Details");
+  if(d < 0 || top.includes("Rule tested") || top.includes(">Instant clarity score<") || top.includes("pol-find")) throw new Error("the rule tested, the counts and the checks sit inside Details");
+  if(h.slice(h.lastIndexOf("</details>") + 10).replace(/<[^>]+>/g, "").trim()) throw new Error("nothing after Details");
+  out.push("finished example: opens on its report, verdict first, three rows, then Details"); polView = pv; pol = pk; gdReset("policy"); }
 (async () => {})();
 return {out, run: async () => {
   pol.rule = POL_EXAMPLES[0][1]; $("#pol-rule").value = pol.rule;
